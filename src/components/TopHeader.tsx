@@ -350,4 +350,27 @@ export default function TopHeader() {
                   <input
                     type="tel"
                     placeholder="(11) 99999-9999"
-                
+                    value={pedPhone}
+                    onChange={(e) => setPedPhone(e.target.value)}
+                  />
+                </label>
+              </div>
+              <div className="sheet-f">
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => setOpen(false)}
+                >
+                  Cancelar
+                </button>
+                <button type="submit" className="btn primary" disabled={saving}>
+                  {saving ? "Salvando..." : "Salvar"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
