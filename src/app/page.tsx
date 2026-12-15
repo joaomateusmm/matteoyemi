@@ -423,7 +423,7 @@ export default function HojePage() {
 
             {milestone && (
               <section className="card">
-                <p className="eyebrow">Próximo mesversário</p>
+                <h2>Próximo mesversário</h2>
                 <p style={{ marginTop: 4 }}>
                   <b>
                     {milestone.m} {milestone.m === 1 ? "mês" : "meses"}
