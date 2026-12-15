@@ -86,7 +86,8 @@ export default function RotinaPage() {
   const [fSub, setFSub] = useState('');
   const [fMl, setFMl] = useState('');
   const [fWhen, setFWhen] = useState('');
-  const [fEnd, setFEnd] = useState('');
+  const [fDurHours, setFDurHours] = useState('');
+  const [fDurMins, setFDurMins] = useState('');
   const [fNotes, setFNotes] = useState('');
 
   function showToast(msg: string) {
@@ -116,7 +117,8 @@ export default function RotinaPage() {
     setFSub(type === 'mamada' ? 'esq' : type === 'fralda' ? 'xixi' : '');
     setFMl('');
     setFWhen(toLocalInput(now));
-    setFEnd('');
+    setFDurHours('');
+    setFDurMins('');
     setFNotes('');
   }
 
@@ -125,7 +127,16 @@ export default function RotinaPage() {
     setFSub(ev.sub || '');
     setFMl(ev.ml ? String(ev.ml) : '');
     setFWhen(toLocalInput(ev.t));
-    setFEnd(ev.end ? toLocalInput(ev.end) : '');
+    if (ev.end && ev.end > ev.t) {
+      const totalMins = Math.round((ev.end - ev.t) / 60000);
+      const h = Math.floor(totalMins / 60);
+      const m = totalMins % 60;
+      setFDurHours(h ? String(h) : '');
+      setFDurMins(m ? String(m) : '');
+    } else {
+      setFDurHours('');
+      setFDurMins('');
+    }
     setFNotes(ev.notes || '');
   }
 
@@ -136,13 +147,14 @@ export default function RotinaPage() {
       showToast('Horário inválido');
       return;
     }
-    const endMs = fEnd ? new Date(fEnd).getTime() : null;
+    const totalMins = (Number(fDurHours) || 0) * 60 + (Number(fDurMins) || 0);
+    const endMs = totalMins > 0 ? tMs + totalMins * 60000 : null;
     const targetDay = toISO(new Date(tMs));
     const id = modal.id || `e_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
     const evObj: Omit<DayEvent, 'id'> = {
       type: modal.type,
       t: tMs,
-      end: endMs && !Number.isNaN(endMs) ? endMs : null,
+      end: endMs,
       sub: fSub || undefined,
       ml: modal.type === 'mamada' && fMl ? Number(fMl) : null,
       notes: fNotes.trim(),
@@ -251,9 +263,11 @@ export default function RotinaPage() {
                 const found = MAM_OPTS.find((o) => o[0] === ev.sub);
                 detail = found ? found[1] : '';
                 if (ev.ml) detail += `${detail ? ' · ' : ''}${ev.ml} ml`;
+                if (ev.end && ev.end > ev.t) detail += `${detail ? ' · ' : ''}${durText(ev.end - ev.t)}`;
               } else if (ev.type === 'fralda') {
                 const found = FRA_OPTS.find((o) => o[0] === ev.sub);
                 detail = found ? found[1] : '';
+                if (ev.end && ev.end > ev.t) detail += `${detail ? ' · ' : ''}${durText(ev.end - ev.t)}`;
               } else if (ev.type === 'sono') {
                 detail = ev.end ? `Acordou ${fmtTime(ev.end)} (${durText(ev.end - ev.t)})` : 'Dormindo agora';
               }
@@ -341,12 +355,31 @@ export default function RotinaPage() {
                 <input type="datetime-local" value={fWhen} onChange={(e) => setFWhen(e.target.value)} required />
               </label>
 
-              {modal.type === 'sono' && (
+              <div className="two">
                 <label className="fld">
-                  <span className="lbl">Acordou às (opcional)</span>
-                  <input type="datetime-local" value={fEnd} onChange={(e) => setFEnd(e.target.value)} />
+                  <span className="lbl">Duração — Horas (opcional)</span>
+                  <input
+                    type="number"
+                    min={0}
+                    inputMode="numeric"
+                    placeholder="0"
+                    value={fDurHours}
+                    onChange={(e) => setFDurHours(e.target.value)}
+                  />
                 </label>
-              )}
+                <label className="fld">
+                  <span className="lbl">Minutos (opcional)</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={59}
+                    inputMode="numeric"
+                    placeholder="0"
+                    value={fDurMins}
+                    onChange={(e) => setFDurMins(e.target.value)}
+                  />
+                </label>
+              </div>
 
               <label className="fld">
                 <span className="lbl">Observações</span>
