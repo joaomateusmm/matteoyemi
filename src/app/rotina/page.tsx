@@ -67,7 +67,7 @@ const FRA_OPTS = [
 ] as const;
 
 const LABEL: Record<string, string> = {
-  mamada: 'Mamada',
+  mamada: 'Amamentação',
   fralda: 'Fralda',
   sono: 'Sono',
 };
@@ -209,11 +209,11 @@ export default function RotinaPage() {
         <div className="page-h">
           <div>
             <h2>Rotina</h2>
-            <p className="sub">Mamadas, fraldas e sono</p>
+            <p className="sub">Amamentação, fraldas e sono</p>
           </div>
           <div className="acts">
             <button type="button" className="btn small" onClick={() => openNew('mamada')}>
-              + Mamada
+              + Amamentação
             </button>
             <button type="button" className="btn small" onClick={() => openNew('fralda')}>
               + Fralda
@@ -237,7 +237,7 @@ export default function RotinaPage() {
         <div className="summary">
           <div className="sbox">
             <b>{mamCount}</b>
-            <span>Mamadas</span>
+            <span>Amamentações</span>
           </div>
           <div className="sbox">
             <b>{fraCount}</b>

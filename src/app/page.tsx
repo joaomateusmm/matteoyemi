@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -286,157 +286,153 @@ export default function HojePage() {
 
   return (
     <>
-      
-
-        <main>
-          {loading ? (
-            <div className="card skel">Abrindo o diário do Matteo⬦</div>
-          ) : (
-            <>
-              <section className="card sun">
-                <div className="sun-head">
-                  <div>
-                    <p className="eyebrow">Pra hoje</p>
-                    <h2>{fmtShort(t)}</h2>
-                  </div>
-                  <div className="count">
-                    {doneCount}/{tasks.length}
-                    <small>feitos</small>
-                  </div>
+      <main>
+        {loading ? (
+          <div className="card skel">Abrindo o diário do Matteo⬦</div>
+        ) : (
+          <>
+            <section className="card sun">
+              <div className="sun-head">
+                <div>
+                  <p className="eyebrow">Pra hoje</p>
+                  <h2>{fmtShort(t)}</h2>
                 </div>
-                <div className="bar">
-                  <i style={{ width: `${pct}%` }} />
+                <div className="count">
+                  {doneCount}/{tasks.length}
+                  <small>feitos</small>
                 </div>
-                {tasks.length === 0 ? (
-                  <p className="empty">Tudo tranquilo por aqui hoje.</p>
-                ) : (
-                  <ul className="tasks">
-                    {tasks.map((tk, i) => (
-                      <li
-                        key={`${tk.kind}-${tk.id}-${i}`}
-                        className={`task${tk.done ? " done" : ""}${tk.late ? " late" : ""}`}
-                      >
-                        {tk.kind === "med" ? (
-                          <button
-                            type="button"
-                            className="check"
-                            onClick={() =>
-                              toggleMedDose(tk.id, tk.time, tk.done)
-                            }
-                            aria-label={
-                              tk.done ? "Desmarcar" : "Marcar como feito"
-                            }
-                          >
-                            {tk.done ? "�S" : ""}
-                          </button>
-                        ) : (
-                          <Link
-                            className="check"
-                            href={tk.kind === "vac" ? "/vacinas" : "/agenda"}
-                            aria-label="Abrir"
-                          >
-                            � 
-                          </Link>
-                        )}
-                        <div className="t-main">
-                          <div className="t-title">{tk.title}</div>
-                          <div className="t-sub">{tk.sub}</div>
-                        </div>
-                        {tk.time && <div className="t-time">{tk.time}</div>}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
+              </div>
+              <div className="bar">
+                <i style={{ width: `${pct}%` }} />
+              </div>
+              {tasks.length === 0 ? (
+                <p className="empty">Tudo tranquilo por aqui hoje.</p>
+              ) : (
+                <ul className="tasks">
+                  {tasks.map((tk, i) => (
+                    <li
+                      key={`${tk.kind}-${tk.id}-${i}`}
+                      className={`task${tk.done ? " done" : ""}${tk.late ? " late" : ""}`}
+                    >
+                      {tk.kind === "med" ? (
+                        <button
+                          type="button"
+                          className="check"
+                          onClick={() => toggleMedDose(tk.id, tk.time, tk.done)}
+                          aria-label={
+                            tk.done ? "Desmarcar" : "Marcar como feito"
+                          }
+                        >
+                          {tk.done ? "�S" : ""}
+                        </button>
+                      ) : (
+                        <Link
+                          className="check"
+                          href={tk.kind === "vac" ? "/vacinas" : "/agenda"}
+                          aria-label="Abrir"
+                        >
+                          � 
+                        </Link>
+                      )}
+                      <div className="t-main">
+                        <div className="t-title">{tk.title}</div>
+                        <div className="t-sub">{tk.sub}</div>
+                      </div>
+                      {tk.time && <div className="t-time">{tk.time}</div>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
 
+            <section className="card">
+              <h2>Registrar agora</h2>
+              <div className="quick">
+                <Link className="q" href="/rotina">
+                  <b>Amamentação</b>
+                  <small>
+                    {lastOf("mamada")
+                      ? agoText(lastOf("mamada").t)
+                      : "Sem registro"}
+                  </small>
+                </Link>
+                <Link className="q" href="/rotina">
+                  <b>Fralda</b>
+                  <small>
+                    {lastOf("fralda")
+                      ? agoText(lastOf("fralda").t)
+                      : "Sem registro"}
+                  </small>
+                </Link>
+                <Link className="q" href="/rotina">
+                  <b>Sono</b>
+                  <small>
+                    {lastOf("sono")
+                      ? agoText(lastOf("sono").t)
+                      : "Sem registro"}
+                  </small>
+                </Link>
+              </div>
+            </section>
+
+            {prnMeds.length > 0 && (
               <section className="card">
-                <h2>Registrar agora</h2>
-                <div className="quick">
-                  <Link className="q" href="/rotina">
-                    <b>Mamada</b>
-                    <small>
-                      {lastOf("mamada")
-                        ? agoText(lastOf("mamada").t)
-                        : "Sem registro"}
-                    </small>
-                  </Link>
-                  <Link className="q" href="/rotina">
-                    <b>Fralda</b>
-                    <small>
-                      {lastOf("fralda")
-                        ? agoText(lastOf("fralda").t)
-                        : "Sem registro"}
-                    </small>
-                  </Link>
-                  <Link className="q" href="/rotina">
-                    <b>Sono</b>
-                    <small>
-                      {lastOf("sono")
-                        ? agoText(lastOf("sono").t)
-                        : "Sem registro"}
-                    </small>
-                  </Link>
-                </div>
+                <h2>Remédios quando precisar</h2>
+                {prnMeds.map((m) => (
+                  <div key={m.id} className="row">
+                    <div className="grow">
+                      <b>{m.name}</b>
+                      {m.dose && <span className="pill">{m.dose}</span>}
+                    </div>
+                    <Link className="btn small" href="/remedios">
+                      Abrir
+                    </Link>
+                  </div>
+                ))}
               </section>
+            )}
 
-              {prnMeds.length > 0 && (
-                <section className="card">
-                  <h2>Remédios quando precisar</h2>
-                  {prnMeds.map((m) => (
-                    <div key={m.id} className="row">
-                      <div className="grow">
-                        <b>{m.name}</b>
-                        {m.dose && <span className="pill">{m.dose}</span>}
-                      </div>
-                      <Link className="btn small" href="/remedios">
-                        Abrir
-                      </Link>
+            {upcoming.length > 0 && (
+              <section className="card">
+                <h2>Próximos dias</h2>
+                {upcoming.map((u, i) => (
+                  <div key={i} className="row">
+                    <span className="datebox">{fmtShort(u.date)}</span>
+                    <div className="grow">
+                      <b>{u.title}</b>
                     </div>
-                  ))}
-                </section>
-              )}
+                    <Link className="btn small" href={u.href}>
+                      Ver
+                    </Link>
+                  </div>
+                ))}
+              </section>
+            )}
 
-              {upcoming.length > 0 && (
-                <section className="card">
-                  <h2>Próximos dias</h2>
-                  {upcoming.map((u, i) => (
-                    <div key={i} className="row">
-                      <span className="datebox">{fmtShort(u.date)}</span>
-                      <div className="grow">
-                        <b>{u.title}</b>
-                      </div>
-                      <Link className="btn small" href={u.href}>
-                        Ver
-                      </Link>
-                    </div>
-                  ))}
-                </section>
-              )}
+            {milestone && (
+              <section className="card">
+                <p className="eyebrow">Próximo mesversário</p>
+                <p style={{ marginTop: 4 }}>
+                  <b>
+                    {milestone.m} {milestone.m === 1 ? "mês" : "meses"}
+                  </b>{" "}
+                  em {fmtShort(milestone.d)} ·{" "}
+                  {milestone.left === 0
+                    ? "é hoje!"
+                    : `faltam ${milestone.left} dias`}
+                </p>
+              </section>
+            )}
 
-              {milestone && (
-                <section className="card">
-                  <p className="eyebrow">Próximo mesversário</p>
-                  <p style={{ marginTop: 4 }}>
-                    <b>
-                      {milestone.m} {milestone.m === 1 ? "mês" : "meses"}
-                    </b>{" "}
-                    em {fmtShort(milestone.d)} ·{" "}
-                    {milestone.left === 0
-                      ? "é hoje!"
-                      : `faltam ${milestone.left} dias`}
-                  </p>
-                </section>
-              )}
-
-              <p className="foot">
-                Emergência: SAMU 192
-                {profile.pediatrician
-                  ? ` · Pediatra: ${profile.pediatrician}${profile.pedPhone ? `, ${profile.pedPhone}` : ""}`
-                  : ""}
-              </p>
-            </>
-          )}
-        </main>
+            <p className="foot">
+              Emergência: SAMU 192
+              {profile.pediatrician
+                ? ` · Pediatra: ${profile.pediatrician}${profile.pedPhone ? `, ${profile.pedPhone}` : ""}`
+                : ""}
+            </p>
+          </>
+        )}
+      </main>
 
       {toast && (
         <div className="toast on" role="status" aria-live="polite">
