@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -265,7 +265,10 @@ export default function HojePage() {
         href: "/vacinas",
       })),
     ...appointments
-      .filter((a) => !a.doneDate && !a.doneAt && a.date && a.date > t && a.date <= limApt)
+      .filter(
+        (a) =>
+          !a.doneDate && !a.doneAt && a.date && a.date > t && a.date <= limApt,
+      )
       .map((a) => ({
         date: a.date,
         title: a.title || "Compromisso",
@@ -421,20 +424,54 @@ export default function HojePage() {
               </section>
             )}
 
-            {milestone && (
-              <section className="card">
-                <h2>Próximo mesversário</h2>
-                <p style={{ marginTop: 4 }}>
-                  <b>
-                    {milestone.m} {milestone.m === 1 ? "mês" : "meses"}
-                  </b>{" "}
-                  em {fmtShort(milestone.d)} ·{" "}
-                  {milestone.left === 0
-                    ? "é hoje!"
-                    : `faltam ${milestone.left} dias`}
-                </p>
-              </section>
-            )}
+            {milestone &&
+              (() => {
+                const prevD =
+                  milestone.m === 1
+                    ? profile.birth
+                    : addMonths(profile.birth, milestone.m - 1);
+                const total = Math.max(1, diffDays(prevD, milestone.d));
+                const done = Math.max(0, total - milestone.left);
+                const pctM = Math.min(100, Math.round((done / total) * 100));
+                return (
+                  <section className="card">
+                    <h2>Próximo mesversário</h2>
+                    <div
+                      className="row"
+                      style={{ borderTop: 0, paddingTop: 2, paddingBottom: 10 }}
+                    >
+                      <span
+                        className="datebox"
+                        style={{ minWidth: 58, padding: "8px 10px" }}
+                      >
+                        {milestone.m}º mês
+                      </span>
+                      <div className="grow">
+                        <b>
+                          {milestone.m} {milestone.m === 1 ? "mês" : "meses"} de
+                          vida em:
+                        </b>
+                        <div className="t-sub">
+                          {fmtShort(milestone.d)} · {fmtDM(milestone.d)}
+                        </div>
+                      </div>
+                      <span className="pill sun">
+                        {milestone.left === 0
+                          ? "É hoje!"
+                          : milestone.left === 1
+                            ? "Falta 1 dia"
+                            : `Faltam ${milestone.left} dias`}
+                      </span>
+                    </div>
+                    <div
+                      className="bar"
+                      style={{ marginBottom: 0, background: "var(--bg2)" }}
+                    >
+                      <i style={{ width: `${pctM}%` }} />
+                    </div>
+                  </section>
+                );
+              })()}
 
             <p className="foot">
               Emergência: SAMU 192
@@ -447,11 +484,26 @@ export default function HojePage() {
       </main>
 
       {upcomingModal && (
-        <div className="ov" onClick={(e) => { if (e.target === e.currentTarget) setUpcomingModal(false); }}>
-          <div className="sheet" role="dialog" aria-modal="true" aria-label="Todos os próximos eventos">
+        <div
+          className="ov"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setUpcomingModal(false);
+          }}
+        >
+          <div
+            className="sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Todos os próximos eventos"
+          >
             <div className="sheet-h">
               <h2>Próximos dias</h2>
-              <button type="button" className="icon-btn" onClick={() => setUpcomingModal(false)} aria-label="Fechar">
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setUpcomingModal(false)}
+                aria-label="Fechar"
+              >
                 ✕
               </button>
             </div>
@@ -462,7 +514,11 @@ export default function HojePage() {
                   <div className="grow">
                     <b>{u.title}</b>
                   </div>
-                  <Link className="btn small" href={u.href} onClick={() => setUpcomingModal(false)}>
+                  <Link
+                    className="btn small"
+                    href={u.href}
+                    onClick={() => setUpcomingModal(false)}
+                  >
                     Ver
                   </Link>
                 </div>
@@ -479,4 +535,3 @@ export default function HojePage() {
     </>
   );
 }
-
