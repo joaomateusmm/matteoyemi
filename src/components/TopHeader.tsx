@@ -64,6 +64,7 @@ function ageText(birth?: string) {
 
 export default function TopHeader() {
   const [age, setAge] = useState("");
+  const [loadingAge, setLoadingAge] = useState(true);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [birthBr, setBirthBr] = useState("");
@@ -72,6 +73,7 @@ export default function TopHeader() {
   const [pediatrician, setPediatrician] = useState("");
   const [pedPhone, setPedPhone] = useState("");
   const [photo, setPhoto] = useState("");
+  const [photos, setPhotos] = useState<string[]>([]);
   const [err, setErr] = useState("");
 
   useEffect(() => {
@@ -86,6 +88,13 @@ export default function TopHeader() {
         setPediatrician(p.pediatrician || "");
         setPedPhone(p.pedPhone || "");
         setPhoto(p.photo || "");
+      })
+      .catch(() => {})
+      .finally(() => setLoadingAge(false));
+    fetch("/api/photos")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (Array.isArray(d?.photos)) setPhotos(d.photos);
       })
       .catch(() => {});
   }, []);
@@ -116,7 +125,20 @@ export default function TopHeader() {
         const sx = (img.width - min) / 2;
         const sy = (img.height - min) / 2;
         ctx.drawImage(img, sx, sy, min, min, 0, 0, size, size);
-        setPhoto(canvas.toDataURL("image/jpeg", 0.85));
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+        fetch("/api/photos", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dataUrl }),
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            if (d?.url) {
+              setPhotos((prev) => (prev.includes(d.url) ? prev : [...prev, d.url]));
+              setPhoto(d.url);
+            }
+          })
+          .catch(() => {});
       };
       img.src = String(reader.result);
     };
@@ -160,7 +182,9 @@ export default function TopHeader() {
         <div className="brand">
           <div>
             <h1>Matteo Yemi</h1>
-            <p id="age">{age}</p>
+            <p id="age" className={loadingAge ? "pulse" : undefined}>
+              {loadingAge ? "calculando..." : age}
+            </p>
           </div>
         </div>
         <button
@@ -288,6 +312,29 @@ export default function TopHeader() {
                       hidden
                     />
                   </label>
+                  {photos.length > 0 && (
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8, width: "100%" }}>
+                      {photos.map((url) => (
+                        <button
+                          key={url}
+                          type="button"
+                          onClick={() => setPhoto(url)}
+                          aria-label={`Escolher ${url}`}
+                          style={{
+                            width: 44,
+                            height: 44,
+                            padding: 0,
+                            borderRadius: "50%",
+                            overflow: "hidden",
+                            border: photo === url ? "2.5px solid var(--blue)" : "1.5px solid var(--line)",
+                            background: "var(--bg2)",
+                          }}
+                        >
+                          <img src={url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   {photo && (
                     <button
                       type="button"

@@ -158,4 +158,6 @@ ul{padding:0;list-style:none}
   .ov{align-items:center}
   .sheet{border-radius:26px}
 }
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+.pulse{animation:pulse 1.4s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
