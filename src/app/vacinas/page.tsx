@@ -100,6 +100,7 @@ export default function VacinasPage() {
   const [editModal, setEditModal] = useState<{ open: boolean; id?: string }>({ open: false });
   const [fName, setFName] = useState('');
   const [fDose, setFDose] = useState('');
+  const [fMonths, setFMonths] = useState('');
   const [fDueBr, setFDueBr] = useState('');
   const [fNotes, setFNotes] = useState('');
 
@@ -137,6 +138,7 @@ export default function VacinasPage() {
     setEditModal({ open: true });
     setFName('');
     setFDose('');
+    setFMonths('');
     setFDueBr(isoToBr(todayISO()));
     setFNotes('');
   }
@@ -145,8 +147,18 @@ export default function VacinasPage() {
     setEditModal({ open: true, id: v.id });
     setFName(v.name || '');
     setFDose(v.dose || '');
+    setFMonths('');
     setFDueBr(isoToBr(v.due));
     setFNotes(v.notes || '');
+  }
+
+  function handleMonthsChange(val: string) {
+    setFMonths(val);
+    const m = Number(val);
+    if (val !== '' && !Number.isNaN(m) && m >= 0 && birth) {
+      const dueIso = m === 0 ? birth : addMonths(birth, m);
+      setFDueBr(isoToBr(dueIso));
+    }
   }
 
   async function saveVaccine(e: React.FormEvent) {
@@ -407,24 +419,47 @@ export default function VacinasPage() {
                 <span className="lbl">Nome da vacina</span>
                 <input type="text" value={fName} onChange={(e) => setFName(e.target.value)} placeholder="Ex: Pentavalente" required />
               </label>
-              <div className="two">
-                <label className="fld">
-                  <span className="lbl">Dose</span>
-                  <input type="text" value={fDose} onChange={(e) => setFDose(e.target.value)} placeholder="Ex: 1ª dose" />
-                </label>
-                <label className="fld">
-                  <span className="lbl">Data prevista</span>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    placeholder="DD/MM/AAAA"
-                    maxLength={10}
-                    value={fDueBr}
-                    onChange={(e) => setFDueBr(maskDate(e.target.value))}
-                    required
-                  />
-                </label>
-              </div>
+              <label className="fld">
+                <span className="lbl">Dose</span>
+                <input type="text" value={fDose} onChange={(e) => setFDose(e.target.value)} placeholder="Ex: 1ª dose" />
+                <div className="chips" style={{ marginTop: 4 }}>
+                  {['Dose única', '1ª dose', '2ª dose', '3ª dose', 'Reforço'].map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      className={`fchip${fDose === d ? ' on' : ''}`}
+                      style={{ minHeight: 32, padding: '4px 10px', fontSize: '.82rem' }}
+                      onClick={() => setFDose(d)}
+                    >
+                      {d}
+                    </button>
+                  ))}
+                </div>
+              </label>
+              <label className="fld">
+                <span className="lbl">Com quantos meses (opcional)</span>
+                <input
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  placeholder="Ex: 2"
+                  value={fMonths}
+                  onChange={(e) => handleMonthsChange(e.target.value)}
+                />
+              </label>
+              <label className="fld">
+                <span className="lbl">Data prevista</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="DD/MM/AAAA"
+                  maxLength={10}
+                  value={fDueBr}
+                  onChange={(e) => setFDueBr(maskDate(e.target.value))}
+                  required
+                />
+                {!birth && <em>Cadastre o nascimento na ficha para calcular pelos meses.</em>}
+              </label>
               <label className="fld">
                 <span className="lbl">Observações</span>
                 <textarea rows={2} value={fNotes} onChange={(e) => setFNotes(e.target.value)} placeholder="Opcional" />

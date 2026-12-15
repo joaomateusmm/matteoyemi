@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -135,6 +135,7 @@ export default function HojePage() {
   const [data, setData] = useState<StoreData>(EMPTY_DATA);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState("");
+  const [upcomingModal, setUpcomingModal] = useState(false);
 
   async function loadData() {
     try {
@@ -253,18 +254,18 @@ export default function HojePage() {
 
   const prnMeds = meds.filter((m) => !m.endedAt && m.mode === "prn");
 
-  // Upcoming 7 days
-  const lim = addDays(t, 7);
+  // Upcoming (7 days for agenda, all future pending vaccines)
+  const limApt = addDays(t, 7);
   const upcoming = [
     ...vaccines
-      .filter((v) => !v.doneAt && v.due && v.due > t && v.due <= lim)
+      .filter((v) => !v.doneDate && !v.doneAt && v.due && v.due > t)
       .map((v) => ({
         date: v.due,
-        title: `Vacina: ${v.name}`,
+        title: `Vacina: ${v.name}${v.dose ? ` (${v.dose})` : ""}`,
         href: "/vacinas",
       })),
     ...appointments
-      .filter((a) => !a.doneAt && a.date && a.date > t && a.date <= lim)
+      .filter((a) => !a.doneDate && !a.doneAt && a.date && a.date > t && a.date <= limApt)
       .map((a) => ({
         date: a.date,
         title: a.title || "Compromisso",
@@ -395,7 +396,7 @@ export default function HojePage() {
             {upcoming.length > 0 && (
               <section className="card">
                 <h2>Próximos dias</h2>
-                {upcoming.map((u, i) => (
+                {upcoming.slice(0, 5).map((u, i) => (
                   <div key={i} className="row">
                     <span className="datebox">{fmtShort(u.date)}</span>
                     <div className="grow">
@@ -406,6 +407,17 @@ export default function HojePage() {
                     </Link>
                   </div>
                 ))}
+                {upcoming.length > 5 && (
+                  <div style={{ marginTop: 10, textAlign: "center" }}>
+                    <button
+                      type="button"
+                      className="btn small"
+                      onClick={() => setUpcomingModal(true)}
+                    >
+                      Ver mais ({upcoming.length})
+                    </button>
+                  </div>
+                )}
               </section>
             )}
 
@@ -434,6 +446,31 @@ export default function HojePage() {
         )}
       </main>
 
+      {upcomingModal && (
+        <div className="ov" onClick={(e) => { if (e.target === e.currentTarget) setUpcomingModal(false); }}>
+          <div className="sheet" role="dialog" aria-modal="true" aria-label="Todos os próximos eventos">
+            <div className="sheet-h">
+              <h2>Próximos dias</h2>
+              <button type="button" className="icon-btn" onClick={() => setUpcomingModal(false)} aria-label="Fechar">
+                ✕
+              </button>
+            </div>
+            <div className="sheet-b">
+              {upcoming.map((u, i) => (
+                <div key={i} className="row">
+                  <span className="datebox">{fmtShort(u.date)}</span>
+                  <div className="grow">
+                    <b>{u.title}</b>
+                  </div>
+                  <Link className="btn small" href={u.href} onClick={() => setUpcomingModal(false)}>
+                    Ver
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
       {toast && (
         <div className="toast on" role="status" aria-live="polite">
           {toast}
