@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -99,8 +99,10 @@ function ageText(birth?: string) {
   const d2 = diffDays(addMonths(birth, m), t);
   return `${m} ${m === 1 ? "mês" : "meses"}${d2 ? ` e ${d2} ${d2 === 1 ? "dia" : "dias"}` : ""} de vida`;
 }
-function agoText(ts: number) {
-  const m = Math.max(0, Math.round((Date.now() - ts) / 60000));
+function agoText(ts: number | string) {
+  const ms = typeof ts === "number" ? ts : new Date(ts).getTime();
+  if (Number.isNaN(ms)) return "Sem registro";
+  const m = Math.max(0, Math.round((Date.now() - ms) / 60000));
   if (m < 1) return "agora";
   if (m < 60) return `há ${m} min`;
   const h = Math.floor(m / 60);

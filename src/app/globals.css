@@ -61,7 +61,7 @@ ul{padding:0;list-style:none}
 .pill.sun{background:var(--sun-soft);color:var(--sun-ink)}
 .empty{color:var(--ink2);text-align:center;padding:14px 8px;background:var(--surface);border-radius:16px;border:1px dashed var(--sun-line)}
 .quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.q{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border-radius:18px;border:1.5px solid var(--line);background:var(--bg2);min-height:92px;justify-content:center;text-align:center}
+.q{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border-radius:18px;border:1.5px solid var(--line);background:var(--bg2);min-height:92px;justify-content:center;text-align:center;text-decoration:none;color:inherit}
 .q:hover{border-color:var(--blue)}
 .q .ic{color:var(--blue-text)}
 .q b{font-weight:800}
