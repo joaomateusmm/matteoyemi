@@ -296,30 +296,26 @@ export default function RemediosPage() {
                     </button>
                   </div>
 
-                  {slots.length > 0 && (
-                    <div className="doses">
-                      {slots.map((time) => {
-                        const on = !!todayDoses[`${m.id}|${time}`];
-                        return (
-                          <button
-                            key={time}
-                            type="button"
-                            className={`dose${on ? ' on' : ''}`}
-                            onClick={() => toggleDose(m.id, time)}
-                          >
-                            {on ? '✓ ' : ''}
-                            {time}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  <div className="item-f">
-                    <button type="button" className="btn small" onClick={() => setHistMed(m)}>
+                  <div className="item-f" style={{ alignItems: 'center' }}>
+                    {slots.map((time) => {
+                      const on = !!todayDoses[`${m.id}|${time}`];
+                      return (
+                        <button
+                          key={time}
+                          type="button"
+                          className={`dose${on ? ' on' : ''}`}
+                          style={{ minHeight: 38 }}
+                          onClick={() => toggleDose(m.id, time)}
+                        >
+                          {on ? '✓ ' : ''}
+                          {time}
+                        </button>
+                      );
+                    })}
+                    <button type="button" className="btn primary small" onClick={() => setHistMed(m)}>
                       Histórico
                     </button>
-                    <button type="button" className="btn small" onClick={() => deactivateMed(m)}>
+                    <button type="button" className="btn primary small" onClick={() => deactivateMed(m)}>
                       Desativar
                     </button>
                   </div>

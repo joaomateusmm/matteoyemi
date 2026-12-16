@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Pencil, Trash2 } from 'lucide-react';
 
 type Vaccine = {
   id: string;
@@ -44,9 +45,9 @@ function fmtShort(s: string) {
   if (s === addDays(t, 1)) return 'Amanhã';
   if (s === addDays(t, -1)) return 'Ontem';
   const d = parseD(s);
-  const wd = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][d.getDay()];
-  const mo = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][d.getMonth()];
-  return `${wd}, ${d.getDate()} ${mo}`;
+  const wd = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][d.getDay()];
+  const mo = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'][d.getMonth()];
+  return `${wd}, ${d.getDate()} de ${mo}`;
 }
 function isoToBr(s?: string | null) {
   if (!s) return '';
@@ -110,6 +111,9 @@ export default function VacinasPage() {
   const [dLot, setDLot] = useState('');
   const [dPlace, setDPlace] = useState('');
   const [dNotes, setDNotes] = useState('');
+
+  // Confirm delete modal
+  const [confirmDelete, setConfirmDelete] = useState<Vaccine | null>(null);
 
   function showToast(msg: string) {
     setToast(msg);
@@ -195,6 +199,7 @@ export default function VacinasPage() {
     const res = await fetch(`/api/data/vaccines/${id}`, { method: 'DELETE' });
     if (res.ok) {
       setEditModal({ open: false });
+      setConfirmDelete(null);
       showToast('Vacina excluída');
       loadData();
     }
@@ -285,9 +290,6 @@ export default function VacinasPage() {
             </p>
           </div>
           <div className="acts">
-            <button type="button" className="btn small" onClick={addSuggested}>
-              Calendário sugerido
-            </button>
             <button type="button" className="btn primary small" onClick={openNew}>
               + Nova vacina
             </button>
@@ -322,9 +324,24 @@ export default function VacinasPage() {
                         </p>
                         {v.notes && <p className="meta">{v.notes}</p>}
                       </div>
-                      <button type="button" className="icon-btn" onClick={() => openEdit(v)} aria-label={`Editar ${v.name}`}>
-                        ✎
-                      </button>
+                      <div style={{ display: 'flex', gap: 6, flex: 'none' }}>
+                        <button
+                          type="button"
+                          onClick={() => openEdit(v)}
+                          aria-label={`Editar ${v.name}`}
+                          style={{ width: 36, height: 36, borderRadius: 10, border: '1px solid var(--line)', background: 'var(--blue-soft)', color: 'var(--blue-text)', display: 'grid', placeItems: 'center' }}
+                        >
+                          <Pencil className="h-4 w-4" size={16} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDelete(v)}
+                          aria-label={`Excluir ${v.name}`}
+                          style={{ width: 36, height: 36, borderRadius: 10, border: '1px solid var(--line)', background: 'var(--blue-soft)', color: 'var(--blue-text)', display: 'grid', placeItems: 'center' }}
+                        >
+                          <Trash2 className="h-4 w-4" size={16} aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
                     <div className="item-f">
                       <button type="button" className="btn primary small" onClick={() => openDone(v)}>
@@ -354,9 +371,24 @@ export default function VacinasPage() {
                         </p>
                         {v.notes && <p className="meta">{v.notes}</p>}
                       </div>
-                      <button type="button" className="icon-btn" onClick={() => openEdit(v)} aria-label={`Editar ${v.name}`}>
-                        ✎
-                      </button>
+                      <div style={{ display: 'flex', gap: 6, flex: 'none' }}>
+                        <button
+                          type="button"
+                          onClick={() => openEdit(v)}
+                          aria-label={`Editar ${v.name}`}
+                          style={{ width: 36, height: 36, borderRadius: 10, border: '1px solid var(--line)', background: 'var(--blue-soft)', color: 'var(--blue-text)', display: 'grid', placeItems: 'center' }}
+                        >
+                          <Pencil className="h-4 w-4" size={16} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDelete(v)}
+                          aria-label={`Excluir ${v.name}`}
+                          style={{ width: 36, height: 36, borderRadius: 10, border: '1px solid var(--line)', background: 'var(--blue-soft)', color: 'var(--blue-text)', display: 'grid', placeItems: 'center' }}
+                        >
+                          <Trash2 className="h-4 w-4" size={16} aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
                     <div className="item-f">
                       <button type="button" className="btn primary small" onClick={() => openDone(v)}>
@@ -388,9 +420,24 @@ export default function VacinasPage() {
                         </p>
                         {v.notes && <p className="meta">{v.notes}</p>}
                       </div>
-                      <button type="button" className="icon-btn" onClick={() => openEdit(v)} aria-label={`Editar ${v.name}`}>
-                        ✎
-                      </button>
+                      <div style={{ display: 'flex', gap: 6, flex: 'none' }}>
+                        <button
+                          type="button"
+                          onClick={() => openEdit(v)}
+                          aria-label={`Editar ${v.name}`}
+                          style={{ width: 36, height: 36, borderRadius: 10, border: '1px solid var(--line)', background: 'var(--blue-soft)', color: 'var(--blue-text)', display: 'grid', placeItems: 'center' }}
+                        >
+                          <Pencil className="h-4 w-4" size={16} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDelete(v)}
+                          aria-label={`Excluir ${v.name}`}
+                          style={{ width: 36, height: 36, borderRadius: 10, border: '1px solid var(--line)', background: 'var(--blue-soft)', color: 'var(--blue-text)', display: 'grid', placeItems: 'center' }}
+                        >
+                          <Trash2 className="h-4 w-4" size={16} aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
                     <div className="item-f">
                       <button type="button" className="btn small" onClick={() => reopenVaccine(v)}>
@@ -524,6 +571,30 @@ export default function VacinasPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {confirmDelete && (
+        <div className="ov" onClick={(e) => { if (e.target === e.currentTarget) setConfirmDelete(null); }}>
+          <div className="sheet" role="dialog" aria-modal="true" aria-label="Confirmar exclusão">
+            <div className="sheet-h">
+              <h2>Tem certeza?</h2>
+              <button type="button" className="icon-btn" onClick={() => setConfirmDelete(null)} aria-label="Fechar">
+                ✕
+              </button>
+            </div>
+            <div className="sheet-b">
+              <p className="hint">Excluir a vacina &ldquo;{confirmDelete.name}&rdquo;?</p>
+              <div className="sheet-f">
+                <button type="button" className="btn" onClick={() => setConfirmDelete(null)}>
+                  Cancelar
+                </button>
+                <button type="button" className="btn danger fill" onClick={() => deleteVaccine(confirmDelete.id)}>
+                  Excluir
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
