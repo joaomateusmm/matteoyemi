@@ -83,6 +83,17 @@ function fmtShort(s: string) {
   ][d.getMonth()];
   return `${wd}, ${d.getDate()} de ${mo}`;
 }
+function fmtCompact(s: string) {
+  if (!s) return "";
+  const t = todayISO();
+  if (s === t) return "Hoje";
+  if (s === addDays(t, 1)) return "Amanhã";
+  if (s === addDays(t, -1)) return "Ontem";
+  const d = parseD(s);
+  const wd = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][d.getDay()];
+  const mo = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"][d.getMonth()];
+  return `${wd}, ${d.getDate()} ${mo}`;
+}
 function fmtDM(s: string) {
   if (!s) return "";
   const p = s.split("-");
@@ -487,7 +498,8 @@ export default function HojePage() {
                     className="flex items-center justify-between gap-3 border-line py-2.5 not-first-of-type:border-t"
                   >
                     <span className="min-w-18 whitespace-nowrap rounded-xl bg-blue-soft px-2.5 py-1.5 text-center font-(family-name:--f-display) text-[.95rem]/[normal] font-semibold text-blue-text">
-                      {fmtShort(u.date)}
+                      <span className="sm:hidden">{fmtCompact(u.date)}</span>
+                      <span className="hidden sm:inline">{fmtShort(u.date)}</span>
                     </span>
                     <div className="min-w-0 flex-1">
                       <b className="font-extrabold line-clamp-2">{u.title}</b>
