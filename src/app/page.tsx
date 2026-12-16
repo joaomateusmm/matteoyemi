@@ -57,22 +57,30 @@ function fmtShort(s: string) {
   if (s === addDays(t, 1)) return "Amanhã";
   if (s === addDays(t, -1)) return "Ontem";
   const d = parseD(s);
-  const wd = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][d.getDay()];
+  const wd = [
+    "Domingo",
+    "Segunda",
+    "Terça",
+    "Quarta",
+    "Quinta",
+    "Sexta",
+    "Sábado",
+  ][d.getDay()];
   const mo = [
-    "jan",
-    "fev",
-    "mar",
-    "abr",
-    "mai",
-    "jun",
-    "jul",
-    "ago",
-    "set",
-    "out",
-    "nov",
-    "dez",
+    "Janeiro",
+    "Fevereiro",
+    "Março",
+    "Abril",
+    "Maio",
+    "Junho",
+    "Julho",
+    "Agosto",
+    "Setembro",
+    "Outubro",
+    "Novembro",
+    "Dezembro",
   ][d.getMonth()];
-  return `${wd}, ${d.getDate()} ${mo}`;
+  return `${wd}, ${d.getDate()} de ${mo}`;
 }
 function fmtDM(s: string) {
   if (!s) return "";
@@ -349,36 +357,6 @@ export default function HojePage() {
               )}
             </section>
 
-            <section className="card">
-              <h2>Registrar agora</h2>
-              <div className="quick">
-                <Link className="q" href="/rotina">
-                  <b>Amamentação</b>
-                  <small>
-                    {lastOf("mamada")
-                      ? agoText(lastOf("mamada").t)
-                      : "Sem registro"}
-                  </small>
-                </Link>
-                <Link className="q" href="/rotina">
-                  <b>Fralda</b>
-                  <small>
-                    {lastOf("fralda")
-                      ? agoText(lastOf("fralda").t)
-                      : "Sem registro"}
-                  </small>
-                </Link>
-                <Link className="q" href="/rotina">
-                  <b>Sono</b>
-                  <small>
-                    {lastOf("sono")
-                      ? agoText(lastOf("sono").t)
-                      : "Sem registro"}
-                  </small>
-                </Link>
-              </div>
-            </section>
-
             {prnMeds.length > 0 && (
               <section className="card">
                 <h2>Remédios quando precisar</h2>
@@ -472,13 +450,6 @@ export default function HojePage() {
                   </section>
                 );
               })()}
-
-            <p className="foot">
-              Emergência: SAMU 192
-              {profile.pediatrician
-                ? ` · Pediatra: ${profile.pediatrician}${profile.pedPhone ? `, ${profile.pedPhone}` : ""}`
-                : ""}
-            </p>
           </>
         )}
       </main>
@@ -527,6 +498,38 @@ export default function HojePage() {
           </div>
         </div>
       )}
+
+      <section className="card">
+        <h2>Registrar agora</h2>
+        <div className="quick">
+          <Link className="q" href="/rotina">
+            <b>Amamentação</b>
+            <small>
+              {lastOf("mamada") ? agoText(lastOf("mamada").t) : "Sem registro"}
+            </small>
+          </Link>
+          <Link className="q" href="/rotina">
+            <b>Fralda</b>
+            <small>
+              {lastOf("fralda") ? agoText(lastOf("fralda").t) : "Sem registro"}
+            </small>
+          </Link>
+          <Link className="q" href="/rotina">
+            <b>Sono</b>
+            <small>
+              {lastOf("sono") ? agoText(lastOf("sono").t) : "Sem registro"}
+            </small>
+          </Link>
+        </div>
+      </section>
+
+      <p className="foot">
+        Emergência: SAMU 192
+        {profile.pediatrician
+          ? ` · Pediatra: ${profile.pediatrician}${profile.pedPhone ? `, ${profile.pedPhone}` : ""}`
+          : ""}
+      </p>
+
       {toast && (
         <div className="toast on" role="status" aria-live="polite">
           {toast}
