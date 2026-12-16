@@ -179,15 +179,17 @@ export default function PesoPage() {
   return (
     <>
       <main>
-        <div className="page-h">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2>Medidas</h2>
-            <p className="sub">Curva de crescimento</p>
+            <h2 className="font-display text-[1.6rem]/[1.1] font-semibold">
+              Medidas
+            </h2>
+            <p className="text-[0.9rem] text-ink2">Curva de crescimento</p>
           </div>
-          <div className="acts">
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              className="btn primary small"
+              className="inline-flex items-center justify-center gap-2 border-[1.5px] font-extrabold disabled:cursor-default disabled:opacity-55 min-h-9.5 rounded-[14px] px-3 py-1.5 text-[0.92rem] border-blue bg-blue text-blue-ink"
               onClick={openNew}
             >
               + Nova medida
@@ -195,27 +197,39 @@ export default function PesoPage() {
           </div>
         </div>
 
-        <div className="summary">
-          <div className="sbox">
-            <b>{latestWeight ? fmtWeight(latestWeight.weight) : "—"}</b>
-            <span>Peso atual</span>
+        <div className="mb-3 flex flex-wrap gap-2">
+          <div className="flex-[1_1_90px] rounded-2xl border border-line bg-surface px-3 py-2.5">
+            <b className="block font-display text-[1.4rem]/[1.1] font-semibold tabular-nums">
+              {latestWeight ? fmtWeight(latestWeight.weight) : "—"}
+            </b>
+            <span className="text-[0.8rem] font-bold text-ink2">
+              Peso atual
+            </span>
           </div>
-          <div className="sbox">
-            <b>{latestHeight ? `${latestHeight.height} cm` : "—"}</b>
-            <span>Estatura</span>
+          <div className="flex-[1_1_90px] rounded-2xl border border-line bg-surface px-3 py-2.5">
+            <b className="block font-display text-[1.4rem]/[1.1] font-semibold tabular-nums">
+              {latestHeight ? `${latestHeight.height} cm` : "—"}
+            </b>
+            <span className="text-[0.8rem] font-bold text-ink2">Estatura</span>
           </div>
-          <div className="sbox">
-            <b>{latestHead ? `${latestHead.head} cm` : "—"}</b>
-            <span>Per. cefálico</span>
+          <div className="flex-[1_1_90px] rounded-2xl border border-line bg-surface px-3 py-2.5">
+            <b className="block font-display text-[1.4rem]/[1.1] font-semibold tabular-nums">
+              {latestHead ? `${latestHead.head} cm` : "—"}
+            </b>
+            <span className="text-[0.8rem] font-bold text-ink2">
+              Per. cefálico
+            </span>
           </div>
         </div>
 
         {loading ? (
-          <div className="card skel">Carregando medidas…</div>
+          <div className="mb-3.5 rounded-[22px] border border-line bg-surface px-4 py-10 text-center text-ink2 shadow-[0_8px_22px_-16px_var(--shadow)]">
+            Carregando medidas…
+          </div>
         ) : entries.length === 0 ? (
-          <div className="card">
+          <div className="mb-3.5 rounded-[22px] border border-line bg-surface p-4 shadow-[0_8px_22px_-16px_var(--shadow)]">
             <p>Nenhuma medida registrada ainda.</p>
-            <p className="sub" style={{ marginTop: 6 }}>
+            <p className="mt-1.5 text-[0.9rem] text-ink2">
               Toque em “Nova medida” para acompanhar o peso, a estatura e o
               perímetro cefálico.
             </p>
@@ -223,10 +237,12 @@ export default function PesoPage() {
         ) : (
           <>
             {withWeight.length > 0 && (
-              <section className="card">
-                <h2>Curva de peso</h2>
+              <section className="mb-3.5 rounded-[22px] border border-line bg-surface p-4 shadow-[0_8px_22px_-16px_var(--shadow)]">
+                <h2 className="mb-2.5 font-display text-[1.15rem]/[1.2] font-semibold">
+                  Curva de peso
+                </h2>
                 <svg
-                  className="chart"
+                  className="block h-auto w-full"
                   viewBox={`0 0 ${W} ${H}`}
                   role="img"
                   aria-label="Curva de peso"
@@ -237,13 +253,17 @@ export default function PesoPage() {
                     return (
                       <g key={idx}>
                         <line
-                          className="gl"
+                          className="fill-none stroke-line stroke-1"
                           x1={PAD_L}
                           y1={y}
                           x2={W - PAD_R}
                           y2={y}
                         />
-                        <text className="gt" x={4} y={y + 3}>
+                        <text
+                          className="fill-ink2 font-(family-name:--f-body) text-[10.5px] font-semibold"
+                          x={4}
+                          y={y + 3}
+                        >
                           {(val / 1000).toFixed(1)}kg
                         </text>
                       </g>
@@ -251,7 +271,7 @@ export default function PesoPage() {
                   })}
                   {pts.length > 1 && (
                     <polyline
-                      className="gp"
+                      className="fill-none stroke-blue stroke-[2.5] [stroke-linecap:round] [stroke-linejoin:round]"
                       points={pts
                         .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
                         .join(" ")}
@@ -260,7 +280,7 @@ export default function PesoPage() {
                   {pts.map((p) => (
                     <circle
                       key={p.e.id}
-                      className="gd"
+                      className="fill-blue stroke-surface stroke-2"
                       cx={p.x}
                       cy={p.y}
                       r={4}
@@ -271,11 +291,16 @@ export default function PesoPage() {
             )}
 
             {[...entries].reverse().map((g) => (
-              <article key={g.id} className="item">
-                <div className="item-h">
-                  <div>
-                    <h3>{fmtDM(g.date)}</h3>
-                    <p className="meta">
+              <article
+                key={g.id}
+                className="mb-2.5 rounded-[20px] border border-line bg-surface p-3.5"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="text-[1.05rem] font-extrabold wrap-anywhere">
+                      {fmtDM(g.date)}
+                    </h3>
+                    <p className="mt-1.5 text-[0.9rem] wrap-anywhere text-ink2">
                       {[
                         g.weight ? `Peso: ${fmtWeight(g.weight)}` : "",
                         g.height ? `Estatura: ${g.height} cm` : "",
@@ -284,11 +309,15 @@ export default function PesoPage() {
                         .filter(Boolean)
                         .join(" · ")}
                     </p>
-                    {g.notes && <p className="meta">{g.notes}</p>}
+                    {g.notes && (
+                      <p className="mt-1.5 text-[0.9rem] wrap-anywhere text-ink2">
+                        {g.notes}
+                      </p>
+                    )}
                   </div>
                   <button
                     type="button"
-                    className="icon-btn"
+                    className="grid size-11 flex-none place-items-center rounded-full border-0 bg-transparent text-ink2 hover:bg-blue-soft hover:text-blue-text"
                     onClick={() => openEdit(g)}
                     aria-label="Editar medida"
                   >
@@ -303,32 +332,40 @@ export default function PesoPage() {
 
       {modalOpen && (
         <div
-          className="ov"
+          className="fixed inset-0 z-20 flex items-end justify-center bg-veil min-[600px]:items-center"
           onClick={(e) => {
             if (e.target === e.currentTarget) setModalOpen(false);
           }}
         >
           <div
-            className="sheet"
+            className="max-h-[92vh] w-full max-w-135 overflow-auto rounded-t-[26px] bg-surface pt-1.5 min-[600px]:rounded-[26px]"
             role="dialog"
             aria-modal="true"
             aria-label={editId ? "Editar medida" : "Nova medida"}
           >
-            <div className="sheet-h">
-              <h2>{editId ? "Editar medida" : "Nova medida"}</h2>
+            <div className="sticky top-0 z-1 flex items-center justify-between gap-2 bg-surface pt-2.5 pr-3 pl-5">
+              <h2 className="font-display text-[1.3rem]/[1.2] font-semibold">
+                {editId ? "Editar medida" : "Nova medida"}
+              </h2>
               <button
                 type="button"
-                className="icon-btn"
+                className="grid size-11 flex-none place-items-center rounded-full border-0 bg-transparent text-ink2 hover:bg-blue-soft hover:text-blue-text"
                 onClick={() => setModalOpen(false)}
                 aria-label="Fechar"
               >
                 ✕
               </button>
             </div>
-            <form className="sheet-b" onSubmit={saveEntry}>
-              <label className="fld">
-                <span className="lbl">Data</span>
+            <form
+              className="px-5 pt-2 pb-[calc(20px+env(safe-area-inset-bottom,0px))]"
+              onSubmit={saveEntry}
+            >
+              <label className="mb-3 grid gap-1.5">
+                <span className="text-[0.85rem] font-extrabold text-ink2">
+                  Data
+                </span>
                 <input
+                  className="min-h-11.5 w-full rounded-xl border-[1.5px] border-line bg-bg2 px-3 py-2.5 text-[16px]"
                   type="text"
                   inputMode="numeric"
                   placeholder="DD/MM/AAAA"
@@ -338,10 +375,13 @@ export default function PesoPage() {
                   required
                 />
               </label>
-              <div className="two">
-                <label className="fld">
-                  <span className="lbl">Peso (gramas)</span>
+              <div className="grid grid-cols-[1fr_1fr] gap-2.5 *:min-w-0">
+                <label className="mb-3 grid gap-1.5">
+                  <span className="text-[0.85rem] font-extrabold text-ink2">
+                    Peso (gramas)
+                  </span>
                   <input
+                    className="min-h-11.5 w-full rounded-xl border-[1.5px] border-line bg-bg2 px-3 py-2.5 text-[16px]"
                     type="number"
                     inputMode="numeric"
                     placeholder="Ex: 4200"
@@ -349,9 +389,12 @@ export default function PesoPage() {
                     onChange={(e) => setFWeight(e.target.value)}
                   />
                 </label>
-                <label className="fld">
-                  <span className="lbl">Estatura (cm)</span>
+                <label className="mb-3 grid gap-1.5">
+                  <span className="text-[0.85rem] font-extrabold text-ink2">
+                    Estatura (cm)
+                  </span>
                   <input
+                    className="min-h-11.5 w-full rounded-xl border-[1.5px] border-line bg-bg2 px-3 py-2.5 text-[16px]"
                     type="number"
                     step="0.1"
                     inputMode="decimal"
@@ -361,9 +404,12 @@ export default function PesoPage() {
                   />
                 </label>
               </div>
-              <label className="fld">
-                <span className="lbl">Perímetro cefálico (cm)</span>
+              <label className="mb-3 grid gap-1.5">
+                <span className="text-[0.85rem] font-extrabold text-ink2">
+                  Perímetro cefálico (cm)
+                </span>
                 <input
+                  className="min-h-11.5 w-full rounded-xl border-[1.5px] border-line bg-bg2 px-3 py-2.5 text-[16px]"
                   type="number"
                   step="0.1"
                   inputMode="decimal"
@@ -372,26 +418,32 @@ export default function PesoPage() {
                   onChange={(e) => setFHead(e.target.value)}
                 />
               </label>
-              <label className="fld">
-                <span className="lbl">Observações</span>
+              <label className="mb-3 grid gap-1.5">
+                <span className="text-[0.85rem] font-extrabold text-ink2">
+                  Observações
+                </span>
                 <textarea
+                  className="min-h-17.5 w-full resize-y rounded-xl border-[1.5px] border-line bg-bg2 px-3 py-2.5 text-[16px]"
                   rows={2}
                   value={fNotes}
                   onChange={(e) => setFNotes(e.target.value)}
                   placeholder="Opcional"
                 />
               </label>
-              <div className="sheet-f">
+              <div className="mt-2 flex flex-wrap justify-end gap-2.5">
                 {editId && (
                   <button
                     type="button"
-                    className="btn danger"
+                    className="inline-flex items-center justify-center gap-2 border-[1.5px] font-extrabold disabled:cursor-default disabled:opacity-55 min-h-11 rounded-[14px] px-4 py-2 border-rose bg-transparent text-rose-ink"
                     onClick={deleteEntry}
                   >
                     Excluir
                   </button>
                 )}
-                <button type="submit" className="btn primary">
+                <button
+                  type="submit"
+                  className="inline-flex items-center justify-center gap-2 border-[1.5px] font-extrabold disabled:cursor-default disabled:opacity-55 min-h-11 rounded-[14px] px-4 py-2 border-blue bg-blue text-blue-ink flex-[1_1_140px]"
+                >
                   Salvar
                 </button>
               </div>
@@ -401,7 +453,11 @@ export default function PesoPage() {
       )}
 
       {toast && (
-        <div className="toast on" role="status" aria-live="polite">
+        <div
+          className="pointer-events-none fixed bottom-[calc(84px+env(safe-area-inset-bottom,0px))] left-1/2 z-30 max-w-[calc(100%-32px)] -translate-x-1/2 rounded-[14px] bg-ink px-4 py-2.5 text-center text-[0.92rem] font-bold text-(--bg) opacity-100 transition-[opacity,translate] duration-200 ease-[ease]"
+          role="status"
+          aria-live="polite"
+        >
           {toast}
         </div>
       )}

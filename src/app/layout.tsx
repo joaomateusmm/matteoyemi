@@ -28,7 +28,7 @@ export default function RootLayout({
         />
       </head>
       <body suppressHydrationWarning>
-        <div className="wrap">
+        <div className="mx-auto max-w-180 pt-3.5 pb-30 px-3 md:px-0">
           <TopHeader />
           {children}
         </div>

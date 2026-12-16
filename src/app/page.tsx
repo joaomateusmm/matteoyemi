@@ -1,7 +1,8 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Check, ArrowRight, Loader2 } from "lucide-react";
 
 type StoreData = {
   profile: Record<string, any>;
@@ -144,6 +145,7 @@ export default function HojePage() {
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState("");
   const [upcomingModal, setUpcomingModal] = useState(false);
+  const [togglingKey, setTogglingKey] = useState<string | null>(null);
 
   async function loadData() {
     try {
@@ -167,22 +169,27 @@ export default function HojePage() {
   }
 
   async function toggleMedDose(medId: string, time: string, isDone: boolean) {
-    const t = todayISO();
-    const cur = data.medlog[t] || { doses: {} };
-    const doses = { ...(cur.doses || {}) };
     const key = `${medId}|${time}`;
-    if (isDone) delete doses[key];
-    else doses[key] = { at: Date.now() };
-    await fetch(`/api/data/medlog/${t}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ doses }),
-    });
-    setData((prev) => ({
-      ...prev,
-      medlog: { ...prev.medlog, [t]: { doses } },
-    }));
-    showToast(isDone ? "Desmarcado" : "Dose registrada");
+    setTogglingKey(key);
+    try {
+      const t = todayISO();
+      const cur = data.medlog[t] || { doses: {} };
+      const doses = { ...(cur.doses || {}) };
+      if (isDone) delete doses[key];
+      else doses[key] = { at: Date.now() };
+      await fetch(`/api/data/medlog/${t}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ doses }),
+      });
+      setData((prev) => ({
+        ...prev,
+        medlog: { ...prev.medlog, [t]: { doses } },
+      }));
+      showToast(isDone ? "Desmarcado" : "Dose registrada");
+    } finally {
+      setTogglingKey(null);
+    }
   }
 
   const profile = data.profile?.main || {};
@@ -223,30 +230,45 @@ export default function HojePage() {
   });
 
   vaccines.forEach((v) => {
-    if (!v.doneAt && v.due && v.due <= t) {
+    const isDone = !!(v.doneDate || v.doneAt);
+    if (
+      (v.due && v.due <= t && (!isDone || v.doneDate === t)) ||
+      v.doneDate === t
+    ) {
       tasks.push({
         kind: "vac",
         id: v.id,
         time: "",
         title: `Vacina: ${v.name}`,
-        sub:
-          v.due < t ? `Atrasada desde ${fmtDM(v.due)}` : "Prevista para hoje",
-        done: false,
-        late: v.due < t,
+        sub: isDone
+          ? "Aplicada"
+          : v.due < t
+            ? `Atrasada desde ${fmtDM(v.due)}`
+            : "Prevista para hoje",
+        done: isDone,
+        late: !isDone && v.due < t,
       });
     }
   });
 
   appointments.forEach((a) => {
-    if (!a.doneAt && a.date && a.date <= t) {
+    const isDone = !!(a.doneDate || a.doneAt);
+    if (
+      (a.date && a.date <= t && (!isDone || a.doneDate === t)) ||
+      a.doneDate === t
+    ) {
       tasks.push({
         kind: "apt",
         id: a.id,
         time: a.time || "",
         title: a.title || "Compromisso",
-        sub: a.date < t ? `Atrasado (${fmtDM(a.date)})` : a.place || "Hoje",
-        done: false,
-        late: a.date < t,
+        sub: isDone
+          ? "Realizado"
+          : a.date < t
+            ? `Atrasado (${fmtDM(a.date)})`
+            : a.place || "Hoje",
+        done: isDone,
+        late: !isDone && a.date < t,
       });
     }
   });
@@ -300,57 +322,125 @@ export default function HojePage() {
     <>
       <main>
         {loading ? (
-          <div className="card skel">Abrindo o diário do Matteo⬦</div>
+          <div className="mb-3.5 rounded-[22px] border border-line bg-surface px-4 py-10 text-center text-ink2 shadow-[0_8px_22px_-16px_var(--shadow)]">
+            Abrindo o diário do Matteo…
+          </div>
         ) : (
           <>
-            <section className="card sun">
-              <div className="sun-head">
+            <section className="mb-3.5 rounded-[22px] border border-(--sun-line) bg-(--sun-soft) p-4 text-ink shadow-[0_8px_22px_-16px_var(--shadow)]">
+              <div className="mb-2.5 flex items-start justify-between gap-3">
                 <div>
-                  <p className="eyebrow">Pra hoje</p>
-                  <h2>{fmtShort(t)}</h2>
+                  <p className="text-[.78rem] font-extrabold uppercase tracking-[.06em] text-(--sun-ink)">
+                    Pra hoje
+                  </p>
+                  <h2 className="mt-0.5 font-(family-name:--f-display) text-[1.45rem]/[1.15] font-semibold">
+                    {fmtShort(t)}
+                  </h2>
                 </div>
-                <div className="count">
+                <div className="min-w-15.5 rounded-[14px] bg-surface px-3 py-2 text-center font-(family-name:--f-display) text-[1.35rem]/[1] font-semibold text-ink">
                   {doneCount}/{tasks.length}
-                  <small>feitos</small>
+                  <small className="mt-0.5 block font-(family-name:--f-body) text-[.65rem]/[1.2] font-bold uppercase tracking-wider text-ink2">
+                    feitos
+                  </small>
                 </div>
               </div>
-              <div className="bar">
-                <i style={{ width: `${pct}%` }} />
+              <div className="mb-3 h-2.5 overflow-hidden rounded-full bg-surface">
+                <i
+                  className="block h-full rounded-full bg-sky-700 transition-[width] duration-400 ease-[ease]"
+                  style={{ width: `${pct}%` }}
+                />
               </div>
               {tasks.length === 0 ? (
-                <p className="empty">Tudo tranquilo por aqui hoje.</p>
+                <p className="rounded-2xl border border-dashed border-(--sun-line) bg-surface px-2 py-3.5 text-center text-ink2">
+                  Tudo tranquilo por aqui hoje.
+                </p>
               ) : (
-                <ul className="tasks">
+                <ul className="grid gap-2">
                   {tasks.map((tk, i) => (
                     <li
                       key={`${tk.kind}-${tk.id}-${i}`}
-                      className={`task${tk.done ? " done" : ""}${tk.late ? " late" : ""}`}
+                      className={`grid grid-cols-[auto_1fr_auto] items-center gap-3 rounded-2xl border px-3 py-2.5 ${
+                        tk.late
+                          ? "border-rose bg-(--rose-soft)"
+                          : "border-line bg-surface"
+                      } ${tk.done ? "opacity-85" : ""}`}
                     >
                       {tk.kind === "med" ? (
                         <button
                           type="button"
-                          className="check"
+                          className={`grid h-11 w-11 cursor-pointer place-items-center rounded-full shadow-sm shadow-black/30 p-0 transition duration-300 active:scale-95 ${
+                            tk.done
+                              ? "border-sky-800 bg-sky-700 text-white hover:bg-sky-900"
+                              : tk.late
+                                ? "border-rose bg-surface text-(--mint-ink) hover:bg-blue-soft"
+                                : "border-blue bg-surface text-(--mint-ink) hover:bg-blue-soft"
+                          }`}
                           onClick={() => toggleMedDose(tk.id, tk.time, tk.done)}
+                          disabled={togglingKey === `${tk.id}|${tk.time}`}
                           aria-label={
                             tk.done ? "Desmarcar" : "Marcar como feito"
                           }
                         >
-                          {tk.done ? "�S" : ""}
+                          {togglingKey === `${tk.id}|${tk.time}` ? (
+                            <Loader2
+                              size={18}
+                              className="animate-spin"
+                              aria-hidden="true"
+                            />
+                          ) : tk.done ? (
+                            <Check
+                              size={20}
+                              strokeWidth={2.5}
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            ""
+                          )}
                         </button>
                       ) : (
                         <Link
-                          className="check"
+                          className={`grid h-11 w-11 cursor-pointer place-items-center rounded-full shadow-sm shadow-black/30 p-0 transition duration-300 active:scale-95 ${
+                            tk.done
+                              ? "border-sky-800 bg-sky-700 text-white hover:bg-sky-900"
+                              : tk.late
+                                ? "border-rose bg-surface text-(--mint-ink) hover:bg-blue-soft"
+                                : "border-blue bg-surface text-(--mint-ink) hover:bg-blue-soft"
+                          }`}
                           href={tk.kind === "vac" ? "/vacinas" : "/agenda"}
                           aria-label="Abrir"
                         >
-                          � 
+                          {tk.done ? (
+                            <Check
+                              size={20}
+                              strokeWidth={2.5}
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <ArrowRight
+                              size={20}
+                              strokeWidth={2.2}
+                              aria-hidden="true"
+                            />
+                          )}
                         </Link>
                       )}
-                      <div className="t-main">
-                        <div className="t-title">{tk.title}</div>
-                        <div className="t-sub">{tk.sub}</div>
+                      <div className="min-w-0">
+                        <div className="font-extrabold wrap-anywhere">
+                          {tk.title}
+                        </div>
+                        <div
+                          className={`text-[.85rem] wrap-anywhere ${
+                            tk.late ? "font-bold text-rose-ink" : "text-ink2"
+                          }`}
+                        >
+                          {tk.sub}
+                        </div>
                       </div>
-                      {tk.time && <div className="t-time">{tk.time}</div>}
+                      {tk.time && (
+                        <div className="font-(family-name:--f-display) text-[1.1rem]/[normal] font-semibold tabular-nums text-ink">
+                          {tk.time}
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -358,15 +448,27 @@ export default function HojePage() {
             </section>
 
             {prnMeds.length > 0 && (
-              <section className="card">
-                <h2>Remédios quando precisar</h2>
+              <section className="mb-3.5 rounded-[22px] border border-line bg-surface p-4 shadow-[0_8px_22px_-16px_var(--shadow)]">
+                <h2 className="mb-2.5 font-(family-name:--f-display) text-[1.15rem]/[1.2] font-semibold">
+                  Remédios quando precisar
+                </h2>
                 {prnMeds.map((m) => (
-                  <div key={m.id} className="row">
-                    <div className="grow">
-                      <b>{m.name}</b>
-                      {m.dose && <span className="pill">{m.dose}</span>}
+                  <div
+                    key={m.id}
+                    className="flex items-center justify-between gap-3 border-line py-2.5 not-first-of-type:border-t"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <b className="font-extrabold">{m.name}</b>
+                      {m.dose && (
+                        <span className="inline-block whitespace-nowrap rounded-full px-2.25 py-0.5 align-[2px] text-[.74rem] font-extrabold ml-1 bg-blue-soft text-blue-text">
+                          {m.dose}
+                        </span>
+                      )}
                     </div>
-                    <Link className="btn small" href="/remedios">
+                    <Link
+                      className="inline-flex min-h-9.5 cursor-pointer items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-blue bg-transparent px-3 py-1.5 text-[.92rem] font-extrabold text-blue-text hover:bg-blue-soft active:scale-95 transition duration-300"
+                      href="/remedios"
+                    >
                       Abrir
                     </Link>
                   </div>
@@ -375,24 +477,34 @@ export default function HojePage() {
             )}
 
             {upcoming.length > 0 && (
-              <section className="card">
-                <h2>Próximos dias</h2>
+              <section className="mb-3.5 rounded-[22px] border border-line bg-surface p-4 shadow-[0_8px_22px_-16px_var(--shadow)]">
+                <h2 className="mb-2.5 font-(family-name:--f-display) text-[1.15rem]/[1.2] font-semibold">
+                  Próximos dias
+                </h2>
                 {upcoming.slice(0, 5).map((u, i) => (
-                  <div key={i} className="row">
-                    <span className="datebox">{fmtShort(u.date)}</span>
-                    <div className="grow">
-                      <b>{u.title}</b>
+                  <div
+                    key={i}
+                    className="flex items-center justify-between gap-3 border-line py-2.5 not-first-of-type:border-t"
+                  >
+                    <span className="min-w-18 whitespace-nowrap rounded-xl bg-blue-soft px-2.5 py-1.5 text-center font-(family-name:--f-display) text-[.95rem]/[normal] font-semibold text-blue-text">
+                      {fmtShort(u.date)}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <b className="font-extrabold line-clamp-2">{u.title}</b>
                     </div>
-                    <Link className="btn small" href={u.href}>
+                    <Link
+                      className="inline-flex min-h-9.5 cursor-pointer items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-blue bg-transparent px-3 py-1.5 text-[.92rem] font-extrabold text-blue-text hover:bg-blue-soft active:scale-95 transition duration-300"
+                      href={u.href}
+                    >
                       Ver
                     </Link>
                   </div>
                 ))}
                 {upcoming.length > 5 && (
-                  <div style={{ marginTop: 10, textAlign: "center" }}>
+                  <div className="mt-2.5 text-center">
                     <button
                       type="button"
-                      className="btn small"
+                      className="inline-flex min-h-9.5 cursor-pointer items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-blue bg-transparent px-3 py-1.5 text-[.92rem] font-extrabold text-blue-text hover:bg-blue-soft active:scale-95 transition duration-300"
                       onClick={() => setUpcomingModal(true)}
                     >
                       Ver mais ({upcoming.length})
@@ -412,28 +524,24 @@ export default function HojePage() {
                 const done = Math.max(0, total - milestone.left);
                 const pctM = Math.min(100, Math.round((done / total) * 100));
                 return (
-                  <section className="card">
-                    <h2>Próximo mesversário</h2>
-                    <div
-                      className="row"
-                      style={{ borderTop: 0, paddingTop: 2, paddingBottom: 10 }}
-                    >
-                      <span
-                        className="datebox"
-                        style={{ minWidth: 58, padding: "8px 10px" }}
-                      >
+                  <section className="mb-3.5 rounded-[22px] border border-line bg-surface p-4 shadow-[0_8px_22px_-16px_var(--shadow)]">
+                    <h2 className="mb-2.5 font-(family-name:--f-display) text-[1.15rem]/[1.2] font-semibold">
+                      Próximo mesversário
+                    </h2>
+                    <div className="flex items-center justify-between gap-3 pt-0.5 pb-2.5">
+                      <span className="min-w-14.5 whitespace-nowrap rounded-xl bg-blue-soft px-2.5 py-2 text-center font-(family-name:--f-display) text-[.95rem]/[normal] font-semibold text-blue-text">
                         {milestone.m}º mês
                       </span>
-                      <div className="grow">
-                        <b>
+                      <div className="min-w-0 flex-1">
+                        <b className="font-extrabold">
                           {milestone.m} {milestone.m === 1 ? "mês" : "meses"} de
                           vida em:
                         </b>
-                        <div className="t-sub">
+                        <div className="text-[.85rem] text-ink2 wrap-anywhere">
                           {fmtShort(milestone.d)} · {fmtDM(milestone.d)}
                         </div>
                       </div>
-                      <span className="pill sun">
+                      <span className="inline-block whitespace-nowrap rounded-full px-2.25 py-0.5 align-[2px] text-[.74rem] font-extrabold ml-1 bg-(--sun-soft) text-(--sun-ink)">
                         {milestone.left === 0
                           ? "É hoje!"
                           : milestone.left === 1
@@ -441,11 +549,11 @@ export default function HojePage() {
                             : `Faltam ${milestone.left} dias`}
                       </span>
                     </div>
-                    <div
-                      className="bar"
-                      style={{ marginBottom: 0, background: "var(--bg2)" }}
-                    >
-                      <i style={{ width: `${pctM}%` }} />
+                    <div className="h-2.5 overflow-hidden rounded-full bg-bg2">
+                      <i
+                        className="block h-full rounded-full bg-(--mint) transition-[width] duration-400 ease-[ease]"
+                        style={{ width: `${pctM}%` }}
+                      />
                     </div>
                   </section>
                 );
@@ -456,37 +564,44 @@ export default function HojePage() {
 
       {upcomingModal && (
         <div
-          className="ov"
+          className="fixed inset-0 z-20 flex items-end justify-center bg-veil min-[600px]:items-center"
           onClick={(e) => {
             if (e.target === e.currentTarget) setUpcomingModal(false);
           }}
         >
           <div
-            className="sheet"
+            className="max-h-[92vh] w-full max-w-135 overflow-auto rounded-t-[26px] bg-surface pt-1.5 min-[600px]:rounded-[26px]"
             role="dialog"
             aria-modal="true"
             aria-label="Todos os próximos eventos"
           >
-            <div className="sheet-h">
-              <h2>Próximos dias</h2>
+            <div className="sticky top-0 z-1 flex items-center justify-between gap-2 bg-surface pt-2.5 pr-3 pl-5">
+              <h2 className="font-(family-name:--f-display) text-[1.3rem]/[1.2] font-semibold">
+                Próximos dias
+              </h2>
               <button
                 type="button"
-                className="icon-btn"
+                className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-ink2 hover:bg-blue-soft hover:text-blue-text hover:bg-blue-soft active:scale-95 transition duration-300"
                 onClick={() => setUpcomingModal(false)}
                 aria-label="Fechar"
               >
                 ✕
               </button>
             </div>
-            <div className="sheet-b">
+            <div className="px-5 pt-2 pb-[calc(20px+env(safe-area-inset-bottom,0px))]">
               {upcoming.map((u, i) => (
-                <div key={i} className="row">
-                  <span className="datebox">{fmtShort(u.date)}</span>
-                  <div className="grow">
-                    <b>{u.title}</b>
+                <div
+                  key={i}
+                  className="flex items-center justify-between gap-3 border-line py-2.5 not-first-of-type:border-t"
+                >
+                  <span className="min-w-18 whitespace-nowrap rounded-xl bg-blue-soft px-2.5 py-1.5 text-center font-(family-name:--f-display) text-[.95rem]/[normal] font-semibold text-blue-text">
+                    {fmtShort(u.date)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <b className="font-extrabold">{u.title}</b>
                   </div>
                   <Link
-                    className="btn small"
+                    className="inline-flex min-h-9.5 cursor-pointer items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-blue bg-transparent px-3 py-1.5 text-[.92rem] font-extrabold text-blue-text hover:bg-blue-soft active:scale-95 transition duration-300"
                     href={u.href}
                     onClick={() => setUpcomingModal(false)}
                   >
@@ -499,31 +614,42 @@ export default function HojePage() {
         </div>
       )}
 
-      <section className="card">
-        <h2>Registrar agora</h2>
-        <div className="quick">
-          <Link className="q" href="/rotina">
-            <b>Amamentação</b>
-            <small>
+      <section className="mb-3.5 rounded-[22px] border border-line bg-surface p-4 shadow-[0_8px_22px_-16px_var(--shadow)]">
+        <h2 className="mb-2.5 font-(family-name:--f-display) text-[1.15rem]/[1.2] font-semibold">
+          Registrar agora
+        </h2>
+        <div className="flex flex-col gap-2.5 min-[600px]:flex-row">
+          <Link
+            className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-[18px] border-[1.5px] border-line bg-bg2 px-3.5 py-3 text-center text-inherit no-underline min-[600px]:min-h-23 min-[600px]:flex-1 hover:border-blue hover:bg-blue-soft active:scale-95 transition duration-300"
+            href="/rotina"
+          >
+            <b className="font-extrabold">Amamentação</b>
+            <small className="text-[.76rem]/[1.2] text-ink2">
               {lastOf("mamada") ? agoText(lastOf("mamada").t) : "Sem registro"}
             </small>
           </Link>
-          <Link className="q" href="/rotina">
-            <b>Fralda</b>
-            <small>
+          <Link
+            className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-[18px] border-[1.5px] border-line bg-bg2 px-3.5 py-3 text-center text-inherit no-underline min-[600px]:min-h-23 min-[600px]:flex-1 hover:border-blue hover:bg-blue-soft active:scale-95 transition duration-300"
+            href="/rotina"
+          >
+            <b className="font-extrabold">Fralda</b>
+            <small className="text-sm text-ink2">
               {lastOf("fralda") ? agoText(lastOf("fralda").t) : "Sem registro"}
             </small>
           </Link>
-          <Link className="q" href="/rotina">
-            <b>Sono</b>
-            <small>
+          <Link
+            className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-[18px] border-[1.5px] border-line bg-bg2 px-3.5 py-3 text-center text-inherit no-underline min-[600px]:min-h-23 min-[600px]:flex-1 hover:border-blue hover:bg-blue-soft active:scale-95 transition duration-300"
+            href="/rotina"
+          >
+            <b className="font-extrabold">Sono</b>
+            <small className="text-sm text-ink2">
               {lastOf("sono") ? agoText(lastOf("sono").t) : "Sem registro"}
             </small>
           </Link>
         </div>
       </section>
 
-      <p className="foot">
+      <p className="mt-4.5 text-center text-[.85rem] text-ink2 wrap-anywhere">
         Emergência: SAMU 192
         {profile.pediatrician
           ? ` · Pediatra: ${profile.pediatrician}${profile.pedPhone ? `, ${profile.pedPhone}` : ""}`
@@ -531,7 +657,11 @@ export default function HojePage() {
       </p>
 
       {toast && (
-        <div className="toast on" role="status" aria-live="polite">
+        <div
+          className="pointer-events-none fixed bottom-[calc(84px+env(safe-area-inset-bottom,0px))] left-1/2 z-30 max-w-[calc(100%-32px)] -translate-x-1/2 rounded-[14px] bg-ink px-4 py-2.5 text-center text-[.92rem] font-bold text-(--bg)"
+          role="status"
+          aria-live="polite"
+        >
           {toast}
         </div>
       )}

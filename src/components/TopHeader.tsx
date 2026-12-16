@@ -134,7 +134,9 @@ export default function TopHeader() {
           .then((r) => (r.ok ? r.json() : null))
           .then((d) => {
             if (d?.url) {
-              setPhotos((prev) => (prev.includes(d.url) ? prev : [...prev, d.url]));
+              setPhotos((prev) =>
+                prev.includes(d.url) ? prev : [...prev, d.url],
+              );
               setPhoto(d.url);
             }
           })
@@ -178,36 +180,35 @@ export default function TopHeader() {
 
   return (
     <>
-      <header className="top">
-        <div className="brand">
+      <header className="mb-4.5 flex items-center justify-between gap-3.5 border-b border-line pb-3.5">
+        <div className="flex min-w-0 items-center gap-3">
           <div>
-            <h1>Matteo Yemi</h1>
-            <p id="age" className={loadingAge ? "pulse" : undefined}>
+            <h1 className="font-display text-[1.85rem]/[1.1] font-semibold tracking-[0.2px]">
+              Matteo Yemi
+            </h1>
+            <p
+              id="age"
+              className={`mt-0.5 text-base leading-[1.45] font-bold text-ink2${loadingAge ? " animate-pulse-soft" : ""}`}
+            >
               {loadingAge ? "calculando..." : age}
             </p>
           </div>
         </div>
         <button
-          className="icon-btn"
+          className={`grid size-12.5 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink2 hover:text-blue-text${photo ? " overflow-hidden" : ""}`}
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Ficha do Matteo"
-          style={photo ? { padding: 0, overflow: "hidden" } : undefined}
         >
           {photo ? (
             <img
               src={photo}
               alt="Foto do Matteo"
-              style={{
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                borderRadius: "50%",
-              }}
+              className="size-full rounded-full object-cover"
             />
           ) : (
             <svg
-              className="ic"
+              className="block shrink-0"
               width="26"
               height="26"
               viewBox="0 0 24 24"
@@ -227,27 +228,29 @@ export default function TopHeader() {
 
       {open && (
         <div
-          className="ov"
+          className="fixed inset-0 z-20 flex items-end justify-center bg-veil min-[600px]:items-center"
           onClick={(e) => {
             if (e.target === e.currentTarget) setOpen(false);
           }}
         >
           <div
-            className="sheet"
+            className="max-h-[92vh] w-full max-w-135 overflow-auto rounded-t-[26px] bg-surface pt-1.5 min-[600px]:rounded-[26px]"
             role="dialog"
             aria-modal="true"
             aria-label="Ficha do Matteo"
           >
-            <div className="sheet-h">
-              <h2>Ficha do Matteo</h2>
+            <div className="sticky top-0 z-1 flex items-center justify-between gap-2 bg-surface pt-2.5 pr-3 pl-5">
+              <h2 className="font-display text-[1.3rem]/[1.2] font-semibold">
+                Ficha do Matteo
+              </h2>
               <button
                 type="button"
-                className="icon-btn"
+                className="grid size-11 shrink-0 place-items-center rounded-full bg-transparent text-ink2 hover:bg-blue-soft hover:text-blue-text"
                 onClick={() => setOpen(false)}
                 aria-label="Fechar"
               >
                 <svg
-                  className="ic"
+                  className="block shrink-0"
                   width="22"
                   height="22"
                   viewBox="0 0 24 24"
@@ -261,36 +264,25 @@ export default function TopHeader() {
                 </svg>
               </button>
             </div>
-            <form className="sheet-b" onSubmit={handleSave}>
-              <div className="fld">
-                <span className="lbl">Foto de perfil</span>
-                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <div
-                    style={{
-                      width: 56,
-                      height: 56,
-                      borderRadius: "50%",
-                      background: "var(--blue-soft)",
-                      overflow: "hidden",
-                      display: "grid",
-                      placeItems: "center",
-                      flex: "none",
-                      border: "1px solid var(--line)",
-                    }}
-                  >
+            <form
+              className="px-5 pt-2 pb-[calc(20px+env(safe-area-inset-bottom,0px))]"
+              onSubmit={handleSave}
+            >
+              <div className="mb-3 grid gap-1.5">
+                <span className="text-[0.85rem] font-extrabold text-ink2">
+                  Foto de perfil
+                </span>
+                <div className="flex items-center gap-3">
+                  <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-blue-soft">
                     {photo ? (
                       <img
                         src={photo}
                         alt="Prévia"
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          objectFit: "cover",
-                        }}
+                        className="size-full object-cover"
                       />
                     ) : (
                       <svg
-                        className="ic"
+                        className="block shrink-0"
                         width="24"
                         height="24"
                         viewBox="0 0 24 24"
@@ -303,7 +295,7 @@ export default function TopHeader() {
                       </svg>
                     )}
                   </div>
-                  <label className="btn small" style={{ cursor: "pointer" }}>
+                  <label className="inline-flex min-h-9.5 cursor-pointer items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-blue bg-transparent px-3 py-1.5 text-[0.92rem] font-extrabold text-blue-text">
                     Escolher foto
                     <input
                       type="file"
@@ -313,24 +305,24 @@ export default function TopHeader() {
                     />
                   </label>
                   {photos.length > 0 && (
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8, width: "100%" }}>
+                    <div className="mt-2 flex w-full flex-wrap gap-2">
                       {photos.map((url) => (
                         <button
                           key={url}
                           type="button"
                           onClick={() => setPhoto(url)}
                           aria-label={`Escolher ${url}`}
-                          style={{
-                            width: 44,
-                            height: 44,
-                            padding: 0,
-                            borderRadius: "50%",
-                            overflow: "hidden",
-                            border: photo === url ? "2.5px solid var(--blue)" : "1.5px solid var(--line)",
-                            background: "var(--bg2)",
-                          }}
+                          className={`size-11 overflow-hidden rounded-full bg-bg2 p-0 ${
+                            photo === url
+                              ? "border-[2.5px] border-blue"
+                              : "border-[1.5px] border-line"
+                          }`}
                         >
-                          <img src={url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                          <img
+                            src={url}
+                            alt=""
+                            className="size-full object-cover"
+                          />
                         </button>
                       ))}
                     </div>
@@ -338,7 +330,7 @@ export default function TopHeader() {
                   {photo && (
                     <button
                       type="button"
-                      className="btn small danger"
+                      className="inline-flex min-h-9.5 items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-rose bg-transparent px-3 py-1.5 text-[0.92rem] font-extrabold text-rose-ink"
                       onClick={() => setPhoto("")}
                     >
                       Remover
@@ -346,10 +338,13 @@ export default function TopHeader() {
                   )}
                 </div>
               </div>
-              <div className="two">
-                <label className="fld">
-                  <span className="lbl">Nascimento</span>
+              <div className="grid grid-cols-2 gap-2.5 *:min-w-0">
+                <label className="mb-3 grid gap-1.5">
+                  <span className="text-[0.85rem] font-extrabold text-ink2">
+                    Nascimento
+                  </span>
                   <input
+                    className="min-h-11.5 w-full rounded-xl border-[1.5px] border-line bg-bg2 px-3 py-2.5 text-[16px]"
                     type="text"
                     inputMode="numeric"
                     placeholder="DD/MM/AAAA"
@@ -358,9 +353,12 @@ export default function TopHeader() {
                     onChange={(e) => handleDateMask(e.target.value)}
                   />
                 </label>
-                <label className="fld">
-                  <span className="lbl">Hora</span>
+                <label className="mb-3 grid gap-1.5">
+                  <span className="text-[0.85rem] font-extrabold text-ink2">
+                    Hora
+                  </span>
                   <input
+                    className="min-h-11.5 w-full rounded-xl border-[1.5px] border-line bg-bg2 px-3 py-2.5 text-[16px]"
                     type="time"
                     value={birthTime}
                     onChange={(e) => setBirthTime(e.target.value)}
@@ -368,13 +366,14 @@ export default function TopHeader() {
                 </label>
               </div>
               {err && (
-                <p className="hint" style={{ color: "var(--rose-ink)" }}>
-                  {err}
-                </p>
+                <p className="mb-2.5 text-[0.88rem] text-rose-ink">{err}</p>
               )}
-              <label className="fld">
-                <span className="lbl">Peso ao nascer (gramas)</span>
+              <label className="mb-3 grid gap-1.5">
+                <span className="text-[0.85rem] font-extrabold text-ink2">
+                  Peso ao nascer (gramas)
+                </span>
                 <input
+                  className="min-h-11.5 w-full rounded-xl border-[1.5px] border-line bg-bg2 px-3 py-2.5 text-[16px]"
                   type="number"
                   inputMode="numeric"
                   placeholder="Ex: 3250"
@@ -382,19 +381,25 @@ export default function TopHeader() {
                   onChange={(e) => setBirthWeight(e.target.value)}
                 />
               </label>
-              <div className="two">
-                <label className="fld">
-                  <span className="lbl">Pediatra</span>
+              <div className="grid grid-cols-2 gap-2.5 *:min-w-0">
+                <label className="mb-3 grid gap-1.5">
+                  <span className="text-[0.85rem] font-extrabold text-ink2">
+                    Pediatra
+                  </span>
                   <input
+                    className="min-h-11.5 w-full rounded-xl border-[1.5px] border-line bg-bg2 px-3 py-2.5 text-[16px]"
                     type="text"
                     placeholder="Nome"
                     value={pediatrician}
                     onChange={(e) => setPediatrician(e.target.value)}
                   />
                 </label>
-                <label className="fld">
-                  <span className="lbl">Telefone</span>
+                <label className="mb-3 grid gap-1.5">
+                  <span className="text-[0.85rem] font-extrabold text-ink2">
+                    Telefone
+                  </span>
                   <input
+                    className="min-h-11.5 w-full rounded-xl border-[1.5px] border-line bg-bg2 px-3 py-2.5 text-[16px]"
                     type="tel"
                     placeholder="(11) 99999-9999"
                     value={pedPhone}
@@ -402,15 +407,19 @@ export default function TopHeader() {
                   />
                 </label>
               </div>
-              <div className="sheet-f">
+              <div className="mt-2 flex flex-wrap justify-end gap-2.5">
                 <button
                   type="button"
-                  className="btn"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-blue bg-transparent px-4 py-2 font-extrabold text-blue-text"
                   onClick={() => setOpen(false)}
                 >
                   Cancelar
                 </button>
-                <button type="submit" className="btn primary" disabled={saving}>
+                <button
+                  type="submit"
+                  className="inline-flex min-h-11 flex-[1_1_140px] items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-blue bg-blue px-4 py-2 font-extrabold text-blue-ink disabled:cursor-default disabled:opacity-55"
+                  disabled={saving}
+                >
                   {saving ? "Salvando..." : "Salvar"}
                 </button>
               </div>
