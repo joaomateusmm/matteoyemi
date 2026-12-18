@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import DateField from "@/components/DateField";
 
 type Vaccine = {
   id: string;
@@ -86,12 +87,6 @@ function brToIso(s: string) {
   if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d)
     return "";
   return `${m[3]}-${m[2]}-${m[1]}`;
-}
-function maskDate(val: string) {
-  const d = val.replace(/\D/g, "").slice(0, 8);
-  if (d.length > 4) return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
-  if (d.length > 2) return `${d.slice(0, 2)}/${d.slice(2)}`;
-  return d;
 }
 
 const SUGGESTED_VACCINES: Array<{
@@ -341,10 +336,10 @@ export default function VacinasPage() {
           <div className="acts">
             <button
               type="button"
-              className="btn primary small"
+              className="flex items-center justify-center gap-2 font-extrabold disabled:cursor-default disabled:opacity-55 min-h-9.5 rounded-lg hover:scale-[1.02] px-3 py-1.5 text-sm shadow-md bg-sky-700 hover:bg-sky-800 duration-300 text-blue-ink"
               onClick={openNew}
             >
-              + Nova vacina
+              <Plus className="w-4 h-4" /> Nova vacina
             </button>
           </div>
         </div>
@@ -382,16 +377,7 @@ export default function VacinasPage() {
                           type="button"
                           onClick={() => openEdit(v)}
                           aria-label={`Editar ${v.name}`}
-                          style={{
-                            width: 36,
-                            height: 36,
-                            borderRadius: 10,
-                            border: "1px solid var(--line)",
-                            background: "var(--blue-soft)",
-                            color: "var(--blue-text)",
-                            display: "grid",
-                            placeItems: "center",
-                          }}
+                          className="grid size-9 cursor-pointer place-items-center rounded-[10px] hover:scale-105 shadow-md bg-blue-100 hover:bg-blue-200 p-0 text-blue-900 active:scale-95 transition duration-300"
                         >
                           <Pencil
                             className="h-4 w-4"
@@ -403,16 +389,7 @@ export default function VacinasPage() {
                           type="button"
                           onClick={() => setConfirmDelete(v)}
                           aria-label={`Excluir ${v.name}`}
-                          style={{
-                            width: 36,
-                            height: 36,
-                            borderRadius: 10,
-                            border: "1px solid var(--line)",
-                            background: "var(--blue-soft)",
-                            color: "var(--blue-text)",
-                            display: "grid",
-                            placeItems: "center",
-                          }}
+                          className="grid size-9 cursor-pointer place-items-center rounded-[10px] hover:scale-105 shadow-md bg-blue-100 hover:bg-blue-200 p-0 text-blue-900 active:scale-95 transition duration-300"
                         >
                           <Trash2
                             className="h-4 w-4"
@@ -459,16 +436,7 @@ export default function VacinasPage() {
                           type="button"
                           onClick={() => openEdit(v)}
                           aria-label={`Editar ${v.name}`}
-                          style={{
-                            width: 36,
-                            height: 36,
-                            borderRadius: 10,
-                            border: "1px solid var(--line)",
-                            background: "var(--blue-soft)",
-                            color: "var(--blue-text)",
-                            display: "grid",
-                            placeItems: "center",
-                          }}
+                          className="grid size-9 cursor-pointer place-items-center rounded-[10px] hover:scale-105 shadow-md bg-blue-100 hover:bg-blue-200 p-0 text-blue-900 active:scale-95 transition duration-300"
                         >
                           <Pencil
                             className="h-4 w-4"
@@ -480,16 +448,7 @@ export default function VacinasPage() {
                           type="button"
                           onClick={() => setConfirmDelete(v)}
                           aria-label={`Excluir ${v.name}`}
-                          style={{
-                            width: 36,
-                            height: 36,
-                            borderRadius: 10,
-                            border: "1px solid var(--line)",
-                            background: "var(--blue-soft)",
-                            color: "var(--blue-text)",
-                            display: "grid",
-                            placeItems: "center",
-                          }}
+                          className="grid size-9 cursor-pointer place-items-center rounded-[10px] hover:scale-105 shadow-md bg-blue-100 hover:bg-blue-200 p-0 text-blue-900 active:scale-95 transition duration-300"
                         >
                           <Trash2
                             className="h-4 w-4"
@@ -538,16 +497,7 @@ export default function VacinasPage() {
                           type="button"
                           onClick={() => openEdit(v)}
                           aria-label={`Editar ${v.name}`}
-                          style={{
-                            width: 36,
-                            height: 36,
-                            borderRadius: 10,
-                            border: "1px solid var(--line)",
-                            background: "var(--blue-soft)",
-                            color: "var(--blue-text)",
-                            display: "grid",
-                            placeItems: "center",
-                          }}
+                          className="grid size-9 cursor-pointer place-items-center rounded-[10px] hover:scale-105 shadow-md bg-neutral-50 hover:bg-neutral-100 p-0 text-blue-900 active:scale-95 transition duration-300"
                         >
                           <Pencil
                             className="h-4 w-4"
@@ -559,16 +509,7 @@ export default function VacinasPage() {
                           type="button"
                           onClick={() => setConfirmDelete(v)}
                           aria-label={`Excluir ${v.name}`}
-                          style={{
-                            width: 36,
-                            height: 36,
-                            borderRadius: 10,
-                            border: "1px solid var(--line)",
-                            background: "var(--blue-soft)",
-                            color: "var(--blue-text)",
-                            display: "grid",
-                            placeItems: "center",
-                          }}
+                          className="grid size-9 cursor-pointer place-items-center rounded-[10px] hover:scale-105 shadow-md bg-neutral-50 hover:bg-neutral-100 p-0 text-blue-900 active:scale-95 transition duration-300"
                         >
                           <Trash2
                             className="h-4 w-4"
@@ -673,23 +614,17 @@ export default function VacinasPage() {
                   onChange={(e) => handleMonthsChange(e.target.value)}
                 />
               </label>
-              <label className="fld">
-                <span className="lbl">Data prevista</span>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="DD/MM/AAAA"
-                  maxLength={10}
-                  value={fDueBr}
-                  onChange={(e) => setFDueBr(maskDate(e.target.value))}
-                  required
-                />
-                {!birth && (
-                  <em>
-                    Cadastre o nascimento na ficha para calcular pelos meses.
-                  </em>
-                )}
-              </label>
+              <DateField
+                label="Data prevista"
+                value={fDueBr}
+                onChange={setFDueBr}
+                required
+                hint={
+                  !birth
+                    ? "Cadastre o nascimento na ficha para calcular pelos meses."
+                    : undefined
+                }
+              />
               <label className="fld">
                 <span className="lbl">Observações</span>
                 <textarea
@@ -743,18 +678,12 @@ export default function VacinasPage() {
               </button>
             </div>
             <form className="sheet-b" onSubmit={saveDone}>
-              <label className="fld">
-                <span className="lbl">Data em que foi aplicada</span>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="DD/MM/AAAA"
-                  maxLength={10}
-                  value={dDateBr}
-                  onChange={(e) => setDDateBr(maskDate(e.target.value))}
-                  required
-                />
-              </label>
+              <DateField
+                label="Data em que foi aplicada"
+                value={dDateBr}
+                onChange={setDDateBr}
+                required
+              />
               <div className="two">
                 <label className="fld">
                   <span className="lbl">Lote (opcional)</span>

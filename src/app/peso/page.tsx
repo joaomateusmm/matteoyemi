@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import DateField from "@/components/DateField";
+import { Plus } from "lucide-react";
 
 type GrowthEntry = {
   id: string;
@@ -37,12 +39,6 @@ function brToIso(s: string) {
   if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d)
     return "";
   return `${m[3]}-${m[2]}-${m[1]}`;
-}
-function maskDate(val: string) {
-  const d = val.replace(/\D/g, "").slice(0, 8);
-  if (d.length > 4) return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
-  if (d.length > 2) return `${d.slice(0, 2)}/${d.slice(2)}`;
-  return d;
 }
 function fmtWeight(g?: number | null) {
   if (!g) return "—";
@@ -189,10 +185,10 @@ export default function PesoPage() {
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              className="inline-flex items-center justify-center gap-2 border-[1.5px] font-extrabold disabled:cursor-default disabled:opacity-55 min-h-9.5 rounded-[14px] px-3 py-1.5 text-[0.92rem] border-blue bg-blue text-blue-ink"
+              className="flex items-center justify-center gap-2 font-extrabold disabled:cursor-default disabled:opacity-55 min-h-9.5 rounded-lg hover:scale-[1.02] px-3 py-1.5 text-sm shadow-md bg-sky-700 hover:bg-sky-800 duration-300 text-blue-ink"
               onClick={openNew}
             >
-              + Nova medida
+              <Plus className="w-4 h-4" /> Nova medida
             </button>
           </div>
         </div>
@@ -360,21 +356,12 @@ export default function PesoPage() {
               className="px-5 pt-2 pb-[calc(20px+env(safe-area-inset-bottom,0px))]"
               onSubmit={saveEntry}
             >
-              <label className="mb-3 grid gap-1.5">
-                <span className="text-[0.85rem] font-extrabold text-ink2">
-                  Data
-                </span>
-                <input
-                  className="min-h-11.5 w-full rounded-xl border-[1.5px] border-line bg-bg2 px-3 py-2.5 text-[16px]"
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="DD/MM/AAAA"
-                  maxLength={10}
-                  value={fDateBr}
-                  onChange={(e) => setFDateBr(maskDate(e.target.value))}
-                  required
-                />
-              </label>
+              <DateField
+                label="Data"
+                value={fDateBr}
+                onChange={setFDateBr}
+                required
+              />
               <div className="grid grid-cols-[1fr_1fr] gap-2.5 *:min-w-0">
                 <label className="mb-3 grid gap-1.5">
                   <span className="text-[0.85rem] font-extrabold text-ink2">

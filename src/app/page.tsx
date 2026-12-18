@@ -1,8 +1,8 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, ArrowRight, Loader2 } from "lucide-react";
+import { Check, ArrowRight, Loader2, MapPin } from "lucide-react";
 
 type StoreData = {
   profile: Record<string, any>;
@@ -13,6 +13,65 @@ type StoreData = {
   daylog: Record<string, any>;
   growth: Record<string, any>;
 };
+
+type UpcomingItem = {
+  date: string;
+  title: string;
+  sub?: string;
+  mapsUrl?: string;
+  href: string;
+};
+
+// Aceita só links do Google Maps (evita javascript:, sites estranhos etc.).
+// Também aceita texto colado do app ("Clínica X https://maps.app.goo.gl/abc").
+function normalizeMapsUrl(raw?: string | null): string {
+  if (!raw) return "";
+  for (const token of String(raw).trim().split(/\s+/)) {
+    if (!token.includes(".")) continue;
+    try {
+      const u = new URL(
+        /^https?:\/\//i.test(token) ? token : `https://${token}`,
+      );
+      if (u.protocol !== "https:" && u.protocol !== "http:") continue;
+      const h = u.hostname.toLowerCase();
+      const path = u.pathname.toLowerCase();
+      const isGoogle =
+        /^(?:[\w-]+\.)*google\.(?:com|[a-z]{2}|com?\.[a-z]{2})$/.test(h);
+      const ok =
+        h === "maps.app.goo.gl" ||
+        (h === "goo.gl" && path.startsWith("/maps")) ||
+        (h === "g.co" && path.startsWith("/kgs")) ||
+        (isGoogle && (h.startsWith("maps.") || path.startsWith("/maps")));
+      if (ok) return u.toString();
+    } catch {
+      /* token não é URL, tenta o próximo */
+    }
+  }
+  return "";
+}
+
+function MapsButton({
+  url,
+  iconOnly = false,
+}: {
+  url?: string | null;
+  iconOnly?: boolean;
+}) {
+  const href = normalizeMapsUrl(url);
+  if (!href) return null;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Abrir no Google Maps"
+      className="inline-flex min-h-9.5 cursor-pointer items-center justify-center gap-1.5 rounded-[14px] border-[1.5px] border-blue bg-transparent px-3 py-1.5 text-[.92rem] font-extrabold text-blue-text no-underline hover:bg-blue-soft active:scale-95 transition duration-300"
+    >
+      <MapPin size={16} aria-hidden="true" />
+      <span className={iconOnly ? "hidden sm:inline" : ""}>Maps</span>
+    </a>
+  );
+}
 
 const EMPTY_DATA: StoreData = {
   profile: {},
@@ -91,7 +150,20 @@ function fmtCompact(s: string) {
   if (s === addDays(t, -1)) return "Ontem";
   const d = parseD(s);
   const wd = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][d.getDay()];
-  const mo = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"][d.getMonth()];
+  const mo = [
+    "Jan",
+    "Fev",
+    "Mar",
+    "Abr",
+    "Mai",
+    "Jun",
+    "Jul",
+    "Ago",
+    "Set",
+    "Out",
+    "Nov",
+    "Dez",
+  ][d.getMonth()];
   return `${wd}, ${d.getDate()} ${mo}`;
 }
 function fmtDM(s: string) {
@@ -155,7 +227,9 @@ export default function HojePage() {
   const [data, setData] = useState<StoreData>(EMPTY_DATA);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState("");
-  const [upcomingModal, setUpcomingModal] = useState(false);
+  const [upcomingModal, setUpcomingModal] = useState<"vac" | "apt" | null>(
+    null,
+  );
   const [togglingKey, setTogglingKey] = useState<string | null>(null);
 
   async function loadData() {
@@ -280,6 +354,7 @@ export default function HojePage() {
             : a.place || "Hoje",
         done: isDone,
         late: !isDone && a.date < t,
+        mapsUrl: a.mapsUrl,
       });
     }
   });
@@ -295,27 +370,38 @@ export default function HojePage() {
 
   const prnMeds = meds.filter((m) => !m.endedAt && m.mode === "prn");
 
-  // Upcoming (7 days for agenda, all future pending vaccines)
-  const limApt = addDays(t, 7);
-  const upcoming = [
-    ...vaccines
-      .filter((v) => !v.doneDate && !v.doneAt && v.due && v.due > t)
-      .map((v) => ({
-        date: v.due,
-        title: `Vacina: ${v.name}${v.dose ? ` (${v.dose})` : ""}`,
-        href: "/vacinas",
-      })),
-    ...appointments
-      .filter(
-        (a) =>
-          !a.doneDate && !a.doneAt && a.date && a.date > t && a.date <= limApt,
-      )
-      .map((a) => ({
-        date: a.date,
-        title: a.title || "Compromisso",
-        href: "/agenda",
-      })),
-  ].sort((a, b) => a.date.localeCompare(b.date));
+  // Próximas vacinas pendentes (futuras)
+  const upcomingVaccines: UpcomingItem[] = vaccines
+    .filter((v) => !v.doneDate && !v.doneAt && v.due && v.due > t)
+    .map((v) => ({
+      date: v.due,
+      title: `Vacina: ${v.name}${v.dose ? ` (${v.dose})` : ""}`,
+      href: "/vacinas",
+    }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  // Próximos agendamentos: todos os compromissos futuros ainda não realizados
+  const upcomingApts: UpcomingItem[] = appointments
+    .filter((a) => !a.doneDate && !a.doneAt && a.date && a.date > t)
+    .sort(
+      (a, b) =>
+        a.date.localeCompare(b.date) ||
+        (a.time || "99:99").localeCompare(b.time || "99:99"),
+    )
+    .map((a) => ({
+      date: a.date,
+      title: a.title || "Compromisso",
+      sub: [a.time, a.place].filter(Boolean).join(" · "),
+      mapsUrl: a.mapsUrl,
+      href: "/agenda",
+    }));
+
+  const modalList =
+    upcomingModal === "vac"
+      ? upcomingVaccines
+      : upcomingModal === "apt"
+        ? upcomingApts
+        : [];
 
   // Next milestone
   let milestone: { m: number; d: string; left: number } | null = null;
@@ -446,6 +532,11 @@ export default function HojePage() {
                         >
                           {tk.sub}
                         </div>
+                        {tk.mapsUrl && !tk.done && (
+                          <div className="mt-1.5">
+                            <MapsButton url={tk.mapsUrl} />
+                          </div>
+                        )}
                       </div>
                       {tk.time && (
                         <div className="font-(family-name:--f-display) text-[1.1rem]/[normal] font-semibold tabular-nums text-ink">
@@ -487,39 +578,98 @@ export default function HojePage() {
               </section>
             )}
 
-            {upcoming.length > 0 && (
+            {upcomingVaccines.length > 0 && (
               <section className="mb-3.5 rounded-[22px] border border-line bg-surface p-4 shadow-[0_8px_22px_-16px_var(--shadow)]">
                 <h2 className="mb-2.5 font-(family-name:--f-display) text-[1.15rem]/[1.2] font-semibold">
-                  Próximos dias
+                  Próximas Vacinas
                 </h2>
-                {upcoming.slice(0, 5).map((u, i) => (
+                {upcomingVaccines.slice(0, 5).map((u, i) => (
                   <div
                     key={i}
                     className="flex items-center justify-between gap-3 border-line py-2.5 not-first-of-type:border-t"
                   >
                     <span className="min-w-18 whitespace-nowrap rounded-xl bg-blue-soft px-2.5 py-1.5 text-center font-(family-name:--f-display) text-[.95rem]/[normal] font-semibold text-blue-text">
                       <span className="sm:hidden">{fmtCompact(u.date)}</span>
-                      <span className="hidden sm:inline">{fmtShort(u.date)}</span>
+                      <span className="hidden sm:inline">
+                        {fmtShort(u.date)}
+                      </span>
                     </span>
                     <div className="min-w-0 flex-1">
                       <b className="font-extrabold line-clamp-2">{u.title}</b>
+                      {u.sub && (
+                        <div className="text-[.85rem] text-ink2 wrap-anywhere">
+                          {u.sub}
+                        </div>
+                      )}
                     </div>
-                    <Link
-                      className="inline-flex min-h-9.5 cursor-pointer items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-blue bg-transparent px-3 py-1.5 text-[.92rem] font-extrabold text-blue-text hover:bg-blue-soft active:scale-95 transition duration-300"
-                      href={u.href}
-                    >
-                      Ver
-                    </Link>
+                    <div className="flex flex-none items-center gap-2">
+                      <MapsButton url={u.mapsUrl} iconOnly />
+                      <Link
+                        className="inline-flex min-h-9.5 cursor-pointer items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-blue bg-transparent px-3 py-1.5 text-[.92rem] font-extrabold text-blue-text hover:bg-blue-soft active:scale-95 transition duration-300"
+                        href={u.href}
+                      >
+                        Ver
+                      </Link>
+                    </div>
                   </div>
                 ))}
-                {upcoming.length > 5 && (
+                {upcomingVaccines.length > 5 && (
                   <div className="mt-2.5 text-center">
                     <button
                       type="button"
                       className="inline-flex min-h-9.5 cursor-pointer items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-blue bg-transparent px-3 py-1.5 text-[.92rem] font-extrabold text-blue-text hover:bg-blue-soft active:scale-95 transition duration-300"
-                      onClick={() => setUpcomingModal(true)}
+                      onClick={() => setUpcomingModal("vac")}
                     >
-                      Ver mais ({upcoming.length})
+                      Ver mais ({upcomingVaccines.length})
+                    </button>
+                  </div>
+                )}
+              </section>
+            )}
+
+            {upcomingApts.length > 0 && (
+              <section className="mb-3.5 rounded-[22px] border border-line bg-surface p-4 shadow-[0_8px_22px_-16px_var(--shadow)]">
+                <h2 className="mb-2.5 font-(family-name:--f-display) text-[1.15rem]/[1.2] font-semibold">
+                  Próximos Agendamentos
+                </h2>
+                {upcomingApts.slice(0, 5).map((u, i) => (
+                  <div
+                    key={i}
+                    className="flex items-center justify-between gap-3 border-line py-2.5 not-first-of-type:border-t"
+                  >
+                    <span className="min-w-18 whitespace-nowrap rounded-xl bg-blue-soft px-2.5 py-1.5 text-center font-(family-name:--f-display) text-[.95rem]/[normal] font-semibold text-blue-text">
+                      <span className="sm:hidden">{fmtCompact(u.date)}</span>
+                      <span className="hidden sm:inline">
+                        {fmtShort(u.date)}
+                      </span>
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <b className="font-extrabold line-clamp-2">{u.title}</b>
+                      {u.sub && (
+                        <div className="text-[.85rem] text-ink2 wrap-anywhere">
+                          {u.sub}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex flex-none items-center gap-2">
+                      <MapsButton url={u.mapsUrl} iconOnly />
+                      <Link
+                        className="inline-flex min-h-9.5 cursor-pointer items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-blue bg-transparent px-3 py-1.5 text-[.92rem] font-extrabold text-blue-text hover:bg-blue-soft active:scale-95 transition duration-300"
+                        href={u.href}
+                      >
+                        Ver
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+                {upcomingApts.length > 5 && (
+                  <div className="mt-2.5 text-center">
+                    <button
+                      type="button"
+                      className="inline-flex min-h-9.5 cursor-pointer items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-blue bg-transparent px-3 py-1.5 text-[.92rem] font-extrabold text-blue-text hover:bg-blue-soft active:scale-95 transition duration-300"
+                      onClick={() => setUpcomingModal("apt")}
+                    >
+                      Ver mais ({upcomingApts.length})
                     </button>
                   </div>
                 )}
@@ -578,30 +728,36 @@ export default function HojePage() {
         <div
           className="fixed inset-0 z-20 flex items-end justify-center bg-veil min-[600px]:items-center"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setUpcomingModal(false);
+            if (e.target === e.currentTarget) setUpcomingModal(null);
           }}
         >
           <div
             className="max-h-[92vh] w-full max-w-135 overflow-auto rounded-t-[26px] bg-surface pt-1.5 min-[600px]:rounded-[26px]"
             role="dialog"
             aria-modal="true"
-            aria-label="Todos os próximos eventos"
+            aria-label={
+              upcomingModal === "vac"
+                ? "Todas as próximas vacinas"
+                : "Todos os próximos agendamentos"
+            }
           >
             <div className="sticky top-0 z-1 flex items-center justify-between gap-2 bg-surface pt-2.5 pr-3 pl-5">
               <h2 className="font-(family-name:--f-display) text-[1.3rem]/[1.2] font-semibold">
-                Próximos dias
+                {upcomingModal === "vac"
+                  ? "Próximas vacinas"
+                  : "Próximos agendamentos"}
               </h2>
               <button
                 type="button"
-                className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-ink2 hover:bg-blue-soft hover:text-blue-text hover:bg-blue-soft active:scale-95 transition duration-300"
-                onClick={() => setUpcomingModal(false)}
+                className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-ink2 hover:bg-blue-soft hover:text-blue-text active:scale-95 transition duration-300"
+                onClick={() => setUpcomingModal(null)}
                 aria-label="Fechar"
               >
                 ✕
               </button>
             </div>
             <div className="px-5 pt-2 pb-[calc(20px+env(safe-area-inset-bottom,0px))]">
-              {upcoming.map((u, i) => (
+              {modalList.map((u, i) => (
                 <div
                   key={i}
                   className="flex items-center justify-between gap-3 border-line py-2.5 not-first-of-type:border-t"
@@ -611,14 +767,22 @@ export default function HojePage() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <b className="font-extrabold">{u.title}</b>
+                    {u.sub && (
+                      <div className="text-[.85rem] text-ink2 wrap-anywhere">
+                        {u.sub}
+                      </div>
+                    )}
                   </div>
-                  <Link
-                    className="inline-flex min-h-9.5 cursor-pointer items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-blue bg-transparent px-3 py-1.5 text-[.92rem] font-extrabold text-blue-text hover:bg-blue-soft active:scale-95 transition duration-300"
-                    href={u.href}
-                    onClick={() => setUpcomingModal(false)}
-                  >
-                    Ver
-                  </Link>
+                  <div className="flex flex-none items-center gap-2">
+                    <MapsButton url={u.mapsUrl} iconOnly />
+                    <Link
+                      className="inline-flex min-h-9.5 cursor-pointer items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-blue bg-transparent px-3 py-1.5 text-[.92rem] font-extrabold text-blue-text hover:bg-blue-soft active:scale-95 transition duration-300"
+                      href={u.href}
+                      onClick={() => setUpcomingModal(null)}
+                    >
+                      Ver
+                    </Link>
+                  </div>
                 </div>
               ))}
             </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { MapPin, Pencil, Plus, Trash2 } from "lucide-react";
 import DateField from "@/components/DateField";
 
 type Appointment = {
@@ -10,6 +11,7 @@ type Appointment = {
   date: string;
   time?: string;
   place?: string;
+  mapsUrl?: string;
   doctor?: string;
   notes?: string;
   doneDate?: string | null;
@@ -81,6 +83,57 @@ function brToIso(s: string) {
     return "";
   return `${m[3]}-${m[2]}-${m[1]}`;
 }
+// Aceita só links do Google Maps (evita javascript:, sites estranhos etc.).
+// Também aceita texto colado do app ("Clínica X https://maps.app.goo.gl/abc").
+function normalizeMapsUrl(raw?: string | null): string {
+  if (!raw) return "";
+  for (const token of String(raw).trim().split(/\s+/)) {
+    if (!token.includes(".")) continue;
+    try {
+      const u = new URL(
+        /^https?:\/\//i.test(token) ? token : `https://${token}`,
+      );
+      if (u.protocol !== "https:" && u.protocol !== "http:") continue;
+      const h = u.hostname.toLowerCase();
+      const path = u.pathname.toLowerCase();
+      const isGoogle =
+        /^(?:[\w-]+\.)*google\.(?:com|[a-z]{2}|com?\.[a-z]{2})$/.test(h);
+      const ok =
+        h === "maps.app.goo.gl" ||
+        (h === "goo.gl" && path.startsWith("/maps")) ||
+        (h === "g.co" && path.startsWith("/kgs")) ||
+        (isGoogle && (h.startsWith("maps.") || path.startsWith("/maps")));
+      if (ok) return u.toString();
+    } catch {
+      /* token não é URL, tenta o próximo */
+    }
+  }
+  return "";
+}
+
+function MapsButton({
+  url,
+  iconOnly = false,
+}: {
+  url?: string | null;
+  iconOnly?: boolean;
+}) {
+  const href = normalizeMapsUrl(url);
+  if (!href) return null;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Abrir no Google Maps"
+      className="inline-flex min-h-9.5 cursor-pointer items-center justify-center gap-1.5 rounded-[14px] border-[1.5px] border-blue bg-transparent px-3 py-1.5 text-[.92rem] font-extrabold text-blue-text no-underline hover:bg-blue-soft active:scale-95 transition duration-300"
+    >
+      <MapPin size={16} aria-hidden="true" />
+      <span className={iconOnly ? "hidden sm:inline" : ""}>Maps</span>
+    </a>
+  );
+}
+
 const KIND_LABELS: Record<string, string> = {
   consulta: "Consulta",
   exame: "Exame",
@@ -122,8 +175,12 @@ export default function AgendaPage() {
   const [fDateBr, setFDateBr] = useState("");
   const [fTime, setFTime] = useState("");
   const [fPlace, setFPlace] = useState("");
+  const [fMaps, setFMaps] = useState("");
   const [fDoctor, setFDoctor] = useState("");
   const [fNotes, setFNotes] = useState("");
+
+  // Confirmar exclusão
+  const [confirmDelete, setConfirmDelete] = useState<Appointment | null>(null);
 
   // Done modal
   const [doneModal, setDoneModal] = useState<Appointment | null>(null);
@@ -163,6 +220,7 @@ export default function AgendaPage() {
     setFDateBr(isoToBr(todayISO()));
     setFTime("");
     setFPlace("");
+    setFMaps("");
     setFDoctor("");
     setFNotes("");
   }
@@ -174,6 +232,7 @@ export default function AgendaPage() {
     setFDateBr(isoToBr(a.date));
     setFTime(a.time || "");
     setFPlace(a.place || "");
+    setFMaps(a.mapsUrl || "");
     setFDoctor(a.doctor || "");
     setFNotes(a.notes || "");
   }
@@ -183,6 +242,11 @@ export default function AgendaPage() {
     const date = fDateBr ? brToIso(fDateBr) : "";
     if (!fTitle.trim() || (fDateBr && !date)) {
       showToast("Preencha o título e uma data válida (DD/MM/AAAA)");
+      return;
+    }
+    const mapsUrl = normalizeMapsUrl(fMaps);
+    if (fMaps.trim() && !mapsUrl) {
+      showToast("Link do Google Maps inválido");
       return;
     }
     const id =
@@ -195,6 +259,7 @@ export default function AgendaPage() {
       date: date || todayISO(),
       time: fTime.trim(),
       place: fPlace.trim(),
+      mapsUrl,
       doctor: fDoctor.trim(),
       notes: fNotes.trim(),
       doneDate: existing?.doneDate || null,
@@ -218,6 +283,7 @@ export default function AgendaPage() {
     });
     if (res.ok) {
       setEditModal({ open: false });
+      setConfirmDelete(null);
       showToast("Compromisso excluído");
       loadData();
     }
@@ -266,6 +332,7 @@ export default function AgendaPage() {
           date: retDate,
           time: "",
           place: doneModal.place || "",
+          mapsUrl: doneModal.mapsUrl || "",
           doctor: doneModal.doctor || "",
           notes: "Retorno",
         }),
@@ -342,17 +409,10 @@ export default function AgendaPage() {
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              className="inline-flex items-center justify-center gap-2 border-[1.5px] font-extrabold disabled:cursor-default disabled:opacity-55 min-h-9.5 rounded-[14px] px-3 py-1.5 text-[0.92rem] border-blue bg-transparent text-blue-text"
-              onClick={addSuggested}
-            >
-              Agenda sugerida
-            </button>
-            <button
-              type="button"
-              className="inline-flex items-center justify-center gap-2 border-[1.5px] font-extrabold disabled:cursor-default disabled:opacity-55 min-h-9.5 rounded-[14px] px-3 py-1.5 text-[0.92rem] border-blue bg-blue text-blue-ink"
+              className="flex items-center justify-center gap-2 font-extrabold disabled:cursor-default disabled:opacity-55 min-h-9.5 rounded-lg hover:scale-[1.02] px-3 py-1.5 text-sm shadow-md bg-sky-700 hover:bg-sky-800 duration-300 text-blue-ink"
               onClick={openNew}
             >
-              + Novo
+              <Plus className="w-4 h-4" /> Novo Agendamento
             </button>
           </div>
         </div>
@@ -404,14 +464,24 @@ export default function AgendaPage() {
                           </p>
                         )}
                       </div>
-                      <button
-                        type="button"
-                        className="grid size-11 flex-none place-items-center rounded-full border-0 bg-transparent text-ink2 hover:bg-blue-soft hover:text-blue-text"
-                        onClick={() => openEdit(a)}
-                        aria-label={`Editar ${a.title}`}
-                      >
-                        ✎
-                      </button>
+                      <div className="flex flex-none gap-1.5">
+                        <button
+                          type="button"
+                          className="grid size-9 cursor-pointer place-items-center rounded-[10px] hover:scale-105 shadow-md bg-blue-100 hover:bg-blue-200 p-0 text-blue-900 active:scale-95 transition duration-300"
+                          onClick={() => openEdit(a)}
+                          aria-label={`Editar ${a.title}`}
+                        >
+                          <Pencil size={16} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className="grid size-9 cursor-pointer place-items-center rounded-[10px] hover:scale-105 shadow-md bg-blue-100 hover:bg-blue-200 p-0 text-blue-900 active:scale-95 transition duration-300"
+                          onClick={() => setConfirmDelete(a)}
+                          aria-label={`Excluir ${a.title}`}
+                        >
+                          <Trash2 size={16} aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
                     <div className="mt-2.5 flex flex-wrap gap-2">
                       <button
@@ -421,6 +491,7 @@ export default function AgendaPage() {
                       >
                         Marcar realizado
                       </button>
+                      <MapsButton url={a.mapsUrl} />
                     </div>
                   </article>
                 ))}
@@ -459,14 +530,24 @@ export default function AgendaPage() {
                           </p>
                         )}
                       </div>
-                      <button
-                        type="button"
-                        className="grid size-11 flex-none place-items-center rounded-full border-0 bg-transparent text-ink2 hover:bg-blue-soft hover:text-blue-text"
-                        onClick={() => openEdit(a)}
-                        aria-label={`Editar ${a.title}`}
-                      >
-                        ✎
-                      </button>
+                      <div className="flex flex-none gap-2">
+                        <button
+                          type="button"
+                          className="grid size-9 cursor-pointer place-items-center rounded-[10px] hover:scale-105 shadow-md bg-blue-100 hover:bg-blue-200 p-0 text-blue-900 active:scale-95 transition duration-300"
+                          onClick={() => openEdit(a)}
+                          aria-label={`Editar ${a.title}`}
+                        >
+                          <Pencil size={16} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className="grid size-9 cursor-pointer place-items-center rounded-[10px] hover:scale-105 shadow-md bg-blue-100 hover:bg-blue-200 p-0 text-blue-900 active:scale-95 transition duration-300"
+                          onClick={() => setConfirmDelete(a)}
+                          aria-label={`Excluir ${a.title}`}
+                        >
+                          <Trash2 size={16} aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
                     <div className="mt-2.5 flex flex-wrap gap-2">
                       <button
@@ -476,6 +557,7 @@ export default function AgendaPage() {
                       >
                         Marcar realizado
                       </button>
+                      <MapsButton url={a.mapsUrl} />
                     </div>
                   </article>
                 ))}
@@ -514,14 +596,24 @@ export default function AgendaPage() {
                           </p>
                         )}
                       </div>
-                      <button
-                        type="button"
-                        className="grid size-11 flex-none place-items-center rounded-full border-0 bg-transparent text-ink2 hover:bg-blue-soft hover:text-blue-text"
-                        onClick={() => openEdit(a)}
-                        aria-label={`Editar ${a.title}`}
-                      >
-                        ✎
-                      </button>
+                      <div className="flex flex-none gap-1.5">
+                        <button
+                          type="button"
+                          className="grid size-9 cursor-pointer place-items-center rounded-[10px] hover:scale-105 shadow-md bg-neutral-50 hover:bg-neutral-100 p-0 text-blue-900 active:scale-95 transition duration-300"
+                          onClick={() => openEdit(a)}
+                          aria-label={`Editar ${a.title}`}
+                        >
+                          <Pencil size={16} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className="grid size-9 cursor-pointer place-items-center rounded-[10px] hover:scale-105 shadow-md bg-neutral-50 hover:bg-neutral-100 p-0 text-blue-900 active:scale-95 transition duration-300"
+                          onClick={() => setConfirmDelete(a)}
+                          aria-label={`Excluir ${a.title}`}
+                        >
+                          <Trash2 size={16} aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
                     <div className="mt-2.5 flex flex-wrap gap-2">
                       <button
@@ -646,6 +738,52 @@ export default function AgendaPage() {
                   />
                 </label>
               </div>
+              <div className="mb-3 grid gap-1.5">
+                <label
+                  htmlFor="f-maps"
+                  className="text-[0.85rem] font-extrabold text-ink2"
+                >
+                  Link do Google Maps (opcional)
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="f-maps"
+                    className="min-h-11.5 min-w-0 flex-1 rounded-xl border-[1.5px] border-line bg-bg2 px-3 py-2.5 text-[16px]"
+                    type="text"
+                    inputMode="url"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    value={fMaps}
+                    onChange={(e) => setFMaps(e.target.value)}
+                    placeholder="https://maps.app.goo.gl/..."
+                  />
+                  {normalizeMapsUrl(fMaps) ? (
+                    <a
+                      href={normalizeMapsUrl(fMaps)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11.5 flex-none items-center justify-center gap-1.5 rounded-[14px] border-[1.5px] border-blue bg-blue px-3.5 py-2 text-[0.92rem] font-extrabold text-blue-ink no-underline active:scale-95 transition duration-300"
+                    >
+                      <MapPin size={16} aria-hidden="true" />
+                      Abrir
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled
+                      className="inline-flex min-h-11.5 flex-none items-center justify-center gap-1.5 rounded-[14px] border-[1.5px] border-line bg-bg2 px-3.5 py-2 text-[0.92rem] font-extrabold text-ink2 opacity-55"
+                    >
+                      <MapPin size={16} aria-hidden="true" />
+                      Abrir
+                    </button>
+                  )}
+                </div>
+                {fMaps.trim() && !normalizeMapsUrl(fMaps) && (
+                  <p className="text-[0.82rem] font-bold text-rose-ink">
+                    Cole um link válido do Google Maps.
+                  </p>
+                )}
+              </div>
               <label className="mb-3 grid gap-1.5">
                 <span className="text-[0.85rem] font-extrabold text-ink2">
                   Observações
@@ -749,6 +887,57 @@ export default function AgendaPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {confirmDelete && (
+        <div
+          className="fixed inset-0 z-20 flex items-end justify-center bg-veil min-[600px]:items-center"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setConfirmDelete(null);
+          }}
+        >
+          <div
+            className="max-h-[92vh] w-full max-w-135 overflow-auto rounded-t-[26px] bg-surface pt-1.5 min-[600px]:rounded-[26px]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Confirmar exclusão"
+          >
+            <div className="sticky top-0 z-1 flex items-center justify-between gap-2 bg-surface pt-2.5 pr-3 pl-5">
+              <h2 className="font-display text-[1.3rem]/[1.2] font-semibold">
+                Tem certeza?
+              </h2>
+              <button
+                type="button"
+                className="grid size-11 flex-none place-items-center rounded-full border-0 bg-transparent text-ink2 hover:bg-blue-soft hover:text-blue-text"
+                onClick={() => setConfirmDelete(null)}
+                aria-label="Fechar"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="px-5 pt-2 pb-[calc(20px+env(safe-area-inset-bottom,0px))]">
+              <p className="text-[0.9rem] text-ink2">
+                Excluir o compromisso &ldquo;{confirmDelete.title}&rdquo;?
+              </p>
+              <div className="mt-4 flex flex-wrap justify-end gap-2.5">
+                <button
+                  type="button"
+                  className="inline-flex items-center justify-center gap-2 border-[1.5px] font-extrabold disabled:cursor-default disabled:opacity-55 min-h-11 rounded-[14px] px-4 py-2 border-blue bg-transparent text-blue-text"
+                  onClick={() => setConfirmDelete(null)}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="inline-flex items-center justify-center gap-2 border-[1.5px] font-extrabold disabled:cursor-default disabled:opacity-55 min-h-11 rounded-[14px] px-4 py-2 border-rose bg-rose text-white flex-[1_1_140px]"
+                  onClick={() => deleteAppointment(confirmDelete.id)}
+                >
+                  Excluir
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
