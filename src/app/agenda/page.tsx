@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import DateField from "@/components/DateField";
 
 type Appointment = {
   id: string;
@@ -80,13 +81,6 @@ function brToIso(s: string) {
     return "";
   return `${m[3]}-${m[2]}-${m[1]}`;
 }
-function maskDate(val: string) {
-  const d = val.replace(/\D/g, "").slice(0, 8);
-  if (d.length > 4) return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
-  if (d.length > 2) return `${d.slice(0, 2)}/${d.slice(2)}`;
-  return d;
-}
-
 const KIND_LABELS: Record<string, string> = {
   consulta: "Consulta",
   exame: "Exame",
@@ -613,20 +607,7 @@ export default function AgendaPage() {
                 />
               </label>
               <div className="grid grid-cols-[1fr_1fr] gap-2.5 *:min-w-0">
-                <label className="mb-3 grid gap-1.5">
-                  <span className="text-[0.85rem] font-extrabold text-ink2">
-                    Data
-                  </span>
-                  <input
-                    className="min-h-11.5 w-full rounded-xl border-[1.5px] border-line bg-bg2 px-3 py-2.5 text-[16px]"
-                    type="text"
-                    inputMode="numeric"
-                    placeholder="DD/MM/AAAA"
-                    maxLength={10}
-                    value={fDateBr}
-                    onChange={(e) => setFDateBr(maskDate(e.target.value))}
-                  />
-                </label>
+                <DateField label="Data" value={fDateBr} onChange={setFDateBr} />
                 <label className="mb-3 grid gap-1.5">
                   <span className="text-[0.85rem] font-extrabold text-ink2">
                     Horário
@@ -729,21 +710,12 @@ export default function AgendaPage() {
               className="px-5 pt-2 pb-[calc(20px+env(safe-area-inset-bottom,0px))]"
               onSubmit={saveDone}
             >
-              <label className="mb-3 grid gap-1.5">
-                <span className="text-[0.85rem] font-extrabold text-ink2">
-                  Data em que aconteceu
-                </span>
-                <input
-                  className="min-h-11.5 w-full rounded-xl border-[1.5px] border-line bg-bg2 px-3 py-2.5 text-[16px]"
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="DD/MM/AAAA"
-                  maxLength={10}
-                  value={dDateBr}
-                  onChange={(e) => setDDateBr(maskDate(e.target.value))}
-                  required
-                />
-              </label>
+              <DateField
+                label="Data em que aconteceu"
+                value={dDateBr}
+                onChange={setDDateBr}
+                required
+              />
               <label className="mb-3 grid gap-1.5">
                 <span className="text-[0.85rem] font-extrabold text-ink2">
                   Resumo / Resultado (opcional)
@@ -755,23 +727,12 @@ export default function AgendaPage() {
                   onChange={(e) => setDSummary(e.target.value)}
                 />
               </label>
-              <label className="mb-3 grid gap-1.5">
-                <span className="text-[0.85rem] font-extrabold text-ink2">
-                  Marcar retorno para (opcional)
-                </span>
-                <input
-                  className="min-h-11.5 w-full rounded-xl border-[1.5px] border-line bg-bg2 px-3 py-2.5 text-[16px]"
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="DD/MM/AAAA"
-                  maxLength={10}
-                  value={dRetBr}
-                  onChange={(e) => setDRetBr(maskDate(e.target.value))}
-                />
-                <em className="text-[0.82rem] text-ink2 not-italic">
-                  Cria um novo compromisso com o mesmo título e profissional.
-                </em>
-              </label>
+              <DateField
+                label="Marcar retorno para (opcional)"
+                value={dRetBr}
+                onChange={setDRetBr}
+                hint="Cria um novo compromisso com o mesmo título e profissional."
+              />
               <div className="mt-2 flex flex-wrap justify-end gap-2.5">
                 <button
                   type="button"
